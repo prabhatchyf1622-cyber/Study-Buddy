@@ -50,6 +50,11 @@ class ContentRepository(private val context: Context) {
             it.reviewStatus == "approved" && it.subjectId == subjectId
         }
 
+    fun getApprovedQuestionsForSubjects(subjectIds: Set<String>): List<BundledQuestion> =
+        loadApprovedQuestionBank().questions.filter {
+            it.reviewStatus == "approved" && it.subjectId in subjectIds
+        }
+
     companion object {
         fun parseSyllabusJson(jsonText: String): SyllabusCatalog {
             val root = JSONObject(jsonText)

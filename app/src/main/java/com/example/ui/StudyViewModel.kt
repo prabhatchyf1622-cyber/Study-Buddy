@@ -14,6 +14,7 @@ import com.example.data.model.ChapterStatus
 import com.example.data.model.CustomQuestion
 import com.example.data.model.EarnedBadge
 import com.example.data.model.ExamEntry
+import com.example.data.model.FocusSessionRecord
 import com.example.data.model.HomeworkItem
 import com.example.data.model.MockAttempt
 import com.example.data.model.PracticeSession
@@ -40,6 +41,23 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+const val ALL_SUBJECTS_PRACTICE_ID = "all"
+const val GENERAL_FOCUS_SUBJECT_ID = "general"
+
+enum class FocusMode(
+    val key: String,
+    val label: String,
+    val defaultMinutes: Int,
+    val isBreak: Boolean
+) {
+    POMODORO("pomodoro", "Pomodoro", 25, false),
+    SPRINT("sprint", "Quick Sprint", 15, false),
+    DEEP_WORK("deep_work", "Deep Study", 50, false),
+    SHORT_BREAK("short_break", "Short Break", 5, true),
+    LONG_BREAK("long_break", "Long Break", 15, true),
+    CUSTOM("custom", "Custom", 30, false)
+}
+
 data class StudyDashboardData(
     val profileState: ProfileLoadState = ProfileLoadState.Loading,
     val subjects: List<StudentSubject> = emptyList(),
@@ -52,16 +70,23 @@ data class StudyDashboardData(
     val notes: List<StudyNote> = emptyList(),
     val chapterProgress: List<ChapterProgressRecord> = emptyList(),
     val badges: List<EarnedBadge> = emptyList(),
+    val focusSessions: List<FocusSessionRecord> = emptyList(),
     val streak: StreakSummary = StreakSummary(0, 0, 0, false)
 )
 
 data class FocusTimerUiState(
-    val subjectId: String? = null,
-    val subjectName: String = "",
+    val subjectId: String = GENERAL_FOCUS_SUBJECT_ID,
+    val subjectName: String = "General Study",
+    val mode: FocusMode = FocusMode.POMODORO,
+    val goalText: String = "",
     val totalSeconds: Int = 25 * 60,
     val remainingSeconds: Int = 25 * 60,
     val isRunning: Boolean = false,
     val isCompleted: Boolean = false,
+    val completedRounds: Int = 0,
+    val autoBreakPrompt: Boolean = true,
+    val soundAndVibrateEnabled: Boolean = true,
+    val keepScreenOn: Boolean = true,
     val startElapsedMs: Long = 0L,
     val accumulatedPausedMs: Long = 0L
 )
@@ -107,7 +132,8 @@ class StudyViewModel(
         repository.observeMockAttempts().safeCatch(emptyList()),
         repository.observeNotes().safeCatch(emptyList()),
         repository.observeChapterProgress().safeCatch(emptyList()),
-        repository.observeBadges().safeCatch(emptyList())
+        repository.observeBadges().safeCatch(emptyList()),
+        repository.observeFocusSessions().safeCatch(emptyList())
     ) { arr ->
         val profileState = arr[0] as ProfileLoadState
         @Suppress("UNCHECKED_CAST")
@@ -130,6 +156,8 @@ class StudyViewModel(
         val chapterProgress = arr[9] as List<ChapterProgressRecord>
         @Suppress("UNCHECKED_CAST")
         val badges = arr[10] as List<EarnedBadge>
+        @Suppress("UNCHECKED_CAST")
+        val focusSessions = arr[11] as List<FocusSessionRecord>
 
         val profile = (profileState as? ProfileLoadState.Present)?.profile
         if (profile != null) {
@@ -156,6 +184,7 @@ class StudyViewModel(
             notes = notes,
             chapterProgress = chapterProgress,
             badges = badges,
+            focusSessions = focusSessions,
             streak = streak
         )
     }.stateIn(
@@ -366,11 +395,26 @@ class StudyViewModel(
     fun buildDailyPracticeQuestions(subjectId: String): List<BundledQuestion> {
         val data = dashboardState.value
         val classLevel = ((data.profileState as? ProfileLoadState.Present)?.profile?.classLevel ?: 9L).toInt()
+        val recentIds = data.practiceSessions.take(5).flatMap { it.questionIds }.toSet()
+
+        if (subjectId == ALL_SUBJECTS_PRACTICE_ID) {
+            val activeIds = data.subjects.map { it.subjectId }
+            val approved = contentRepository.getApprovedQuestionsForSubjects(activeIds.toSet())
+            val custom = data.customQuestions.map { StudyLogic.customToPracticeQuestion(it, classLevel) }
+            return StudyLogic.selectBalancedDailyQuestions(
+                approvedQuestions = approved,
+                customQuestions = custom,
+                subjectOrder = activeIds,
+                recentlyAnsweredIds = recentIds,
+                seedDate = StudyDate.today(),
+                targetCount = 5
+            )
+        }
+
         val approved = contentRepository.getApprovedQuestionsForSubject(subjectId)
         val custom = data.customQuestions
             .filter { it.subjectId == subjectId }
             .map { StudyLogic.customToPracticeQuestion(it, classLevel) }
-        val recentIds = data.practiceSessions.take(5).flatMap { it.questionIds }.toSet()
         return StudyLogic.selectDailyQuestions(
             approvedQuestions = approved,
             customQuestions = custom,
@@ -596,22 +640,51 @@ class StudyViewModel(
     // --- Monotonic Focus Timer ---
     fun openFocusTimer(subjectId: String, subjectName: String) {
         val current = _focusTimer.value
-        if (!current.isRunning && current.subjectId != subjectId) {
-            _focusTimer.value = FocusTimerUiState(
-                subjectId = subjectId,
-                subjectName = subjectName,
-                totalSeconds = 25 * 60,
-                remainingSeconds = 25 * 60
-            )
-        } else {
-            _focusTimer.value = current.copy(subjectId = subjectId, subjectName = subjectName)
+        if (!current.isRunning) {
+            val shouldReset = current.isCompleted || current.subjectId != subjectId
+            _focusTimer.value = if (shouldReset) {
+                current.copy(
+                    subjectId = subjectId,
+                    subjectName = subjectName,
+                    remainingSeconds = current.totalSeconds,
+                    isCompleted = false,
+                    startElapsedMs = 0L,
+                    accumulatedPausedMs = 0L
+                )
+            } else {
+                current.copy(subjectId = subjectId, subjectName = subjectName)
+            }
         }
+    }
+
+    fun selectFocusSubject(subjectId: String, subjectName: String) {
+        _focusTimer.value = _focusTimer.value.copy(
+            subjectId = subjectId,
+            subjectName = subjectName
+        )
+    }
+
+    fun selectFocusMode(mode: FocusMode) {
+        timerTickerJob?.cancel()
+        val secs = mode.defaultMinutes.coerceIn(5, 90) * 60
+        _focusTimer.value = _focusTimer.value.copy(
+            mode = mode,
+            totalSeconds = secs,
+            remainingSeconds = secs,
+            isRunning = false,
+            isCompleted = false,
+            startElapsedMs = 0L,
+            accumulatedPausedMs = 0L
+        )
     }
 
     fun setFocusDurationMinutes(minutes: Int) {
         val clamped = minutes.coerceIn(5, 90)
         timerTickerJob?.cancel()
-        _focusTimer.value = _focusTimer.value.copy(
+        val current = _focusTimer.value
+        val nextMode = if (clamped == current.mode.defaultMinutes) current.mode else FocusMode.CUSTOM
+        _focusTimer.value = current.copy(
+            mode = nextMode,
             totalSeconds = clamped * 60,
             remainingSeconds = clamped * 60,
             isRunning = false,
@@ -619,6 +692,42 @@ class StudyViewModel(
             startElapsedMs = 0L,
             accumulatedPausedMs = 0L
         )
+    }
+
+    fun adjustFocusMinutes(deltaMinutes: Int) {
+        val currentMinutes = (_focusTimer.value.totalSeconds / 60)
+        setFocusDurationMinutes((currentMinutes + deltaMinutes).coerceIn(5, 90))
+    }
+
+    fun setFocusGoal(goal: String) {
+        _focusTimer.value = _focusTimer.value.copy(goalText = goal.take(80))
+    }
+
+    fun toggleKeepScreenOn() {
+        val cur = _focusTimer.value
+        _focusTimer.value = cur.copy(keepScreenOn = !cur.keepScreenOn)
+    }
+
+    fun toggleFocusAlert() {
+        val cur = _focusTimer.value
+        _focusTimer.value = cur.copy(soundAndVibrateEnabled = !cur.soundAndVibrateEnabled)
+    }
+
+    fun toggleAutoBreakPrompt() {
+        val cur = _focusTimer.value
+        _focusTimer.value = cur.copy(autoBreakPrompt = !cur.autoBreakPrompt)
+    }
+
+    fun startRecommendedBreak() {
+        val rounds = _focusTimer.value.completedRounds
+        val breakMode = if (rounds > 0 && rounds % 4 == 0) FocusMode.LONG_BREAK else FocusMode.SHORT_BREAK
+        selectFocusMode(breakMode)
+        startOrResumeFocusTimer()
+    }
+
+    fun startNextFocusRound() {
+        selectFocusMode(FocusMode.POMODORO)
+        startOrResumeFocusTimer()
     }
 
     fun startOrResumeFocusTimer() {
@@ -668,11 +777,29 @@ class StudyViewModel(
                 val elapsedMs = st.accumulatedPausedMs + (SystemClock.elapsedRealtime() - st.startElapsedMs).coerceAtLeast(0L)
                 val remaining = (st.totalSeconds - (elapsedMs / 1000L).toInt()).coerceAtLeast(0)
                 if (remaining <= 0) {
+                    val nextRounds = if (!st.mode.isBreak) st.completedRounds + 1 else st.completedRounds
                     _focusTimer.value = st.copy(
                         remainingSeconds = 0,
                         isRunning = false,
-                        isCompleted = true
+                        isCompleted = true,
+                        completedRounds = nextRounds
                     )
+                    if (!st.mode.isBreak) {
+                        viewModelScope.launch {
+                            repository.saveFocusSession(
+                                FocusSessionRecord(
+                                    id = UUID.randomUUID().toString(),
+                                    subjectId = st.subjectId,
+                                    subjectName = st.subjectName.ifBlank { "General Study" },
+                                    modeKey = st.mode.key,
+                                    durationMinutes = (st.totalSeconds / 60).coerceAtLeast(1),
+                                    goalText = st.goalText.trim(),
+                                    completedDate = StudyDate.today().toIsoString(),
+                                    completedAtMillis = System.currentTimeMillis()
+                                )
+                            )
+                        }
+                    }
                     break
                 } else if (remaining != st.remainingSeconds) {
                     _focusTimer.value = st.copy(remainingSeconds = remaining)

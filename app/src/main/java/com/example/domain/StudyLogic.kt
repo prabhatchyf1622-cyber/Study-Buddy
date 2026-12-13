@@ -109,6 +109,61 @@ object StudyLogic {
         return (orderedUnseen + orderedSeen).take(targetCount)
     }
 
+    fun selectBalancedDailyQuestions(
+        approvedQuestions: List<BundledQuestion>,
+        customQuestions: List<BundledQuestion>,
+        subjectOrder: List<String>,
+        recentlyAnsweredIds: Set<String>,
+        seedDate: StudyDate,
+        targetCount: Int = 5
+    ): List<BundledQuestion> {
+        val pool = (approvedQuestions.filter { it.reviewStatus == "approved" } + customQuestions)
+            .distinctBy { it.id }
+        if (pool.isEmpty() || targetCount <= 0) return emptyList()
+
+        val offset = abs(seedDate.toEpochDay().toInt())
+        val grouped = pool.groupBy { it.subjectId }
+        val orderedSubjectIds = buildList {
+            subjectOrder.forEach { if (it in grouped) add(it) }
+            grouped.keys.filter { it !in subjectOrder }.sorted().forEach { add(it) }
+        }
+
+        val queues = orderedSubjectIds.mapNotNull { subId ->
+            val items = grouped[subId].orEmpty()
+            if (items.isEmpty()) return@mapNotNull null
+            val unseen = items.filterNot { it.id in recentlyAnsweredIds }
+            val seen = items.filter { it.id in recentlyAnsweredIds }
+            val rotatedUnseen = if (unseen.isNotEmpty()) {
+                val shift = offset % unseen.size
+                unseen.drop(shift) + unseen.take(shift)
+            } else emptyList()
+            val rotatedSeen = if (seen.isNotEmpty()) {
+                val shift = offset % seen.size
+                seen.drop(shift) + seen.take(shift)
+            } else emptyList()
+            ArrayDeque(rotatedUnseen + rotatedSeen)
+        }
+        if (queues.isEmpty()) return emptyList()
+
+        val startBucket = offset % queues.size
+        val rotatedQueues = queues.drop(startBucket) + queues.take(startBucket)
+
+        val picked = mutableListOf<BundledQuestion>()
+        while (picked.size < targetCount) {
+            var progressed = false
+            for (queue in rotatedQueues) {
+                if (picked.size >= targetCount) break
+                val next = queue.removeFirstOrNull()
+                if (next != null) {
+                    picked.add(next)
+                    progressed = true
+                }
+            }
+            if (!progressed) break
+        }
+        return picked
+    }
+
     fun gradeMcq(question: BundledQuestion, selectedOptionId: String?): Boolean {
         if (selectedOptionId.isNullOrBlank() || question.correctOptionId.isNullOrBlank()) return false
         return selectedOptionId == question.correctOptionId

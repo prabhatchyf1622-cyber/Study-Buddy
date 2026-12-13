@@ -7,6 +7,7 @@ import com.example.data.model.ChapterStatus
 import com.example.data.model.CustomQuestion
 import com.example.data.model.EarnedBadge
 import com.example.data.model.ExamEntry
+import com.example.data.model.FocusSessionRecord
 import com.example.data.model.HomeworkItem
 import com.example.data.model.MockAttempt
 import com.example.data.model.PracticeSession
@@ -46,6 +47,7 @@ class StudyRepository(private val db: StudyDatabase) {
     fun observeNotes(): Flow<List<StudyNote>> = dao.observeNotes()
     fun observeChapterProgress(): Flow<List<ChapterProgressRecord>> = dao.observeChapterProgress()
     fun observeBadges(): Flow<List<EarnedBadge>> = dao.observeBadges()
+    fun observeFocusSessions(): Flow<List<FocusSessionRecord>> = dao.observeFocusSessions()
 
     suspend fun completeInitialSetup(
         classLevel: Int,
@@ -102,7 +104,7 @@ class StudyRepository(private val db: StudyDatabase) {
             id = "main",
             classLevel = classLevel.toLong(),
             selectedSubjectIds = selectedIds,
-            themeMode = ThemePreference.SYSTEM.key,
+            themeMode = ThemePreference.LIGHT.key,
             reminderEveningTime = "19:00",
             reminderMorningTime = "07:00",
             tourCompleted = false,
@@ -495,6 +497,10 @@ class StudyRepository(private val db: StudyDatabase) {
         )
     }
 
+    suspend fun saveFocusSession(session: FocusSessionRecord): Result<Unit> = runSafe {
+        dao.upsertFocusSession(session)
+    }
+
     suspend fun deleteAllLocalData(): Result<Unit> = runSafe {
         db.withTransaction {
             dao.clearHomework()
@@ -506,6 +512,7 @@ class StudyRepository(private val db: StudyDatabase) {
             dao.clearNotes()
             dao.clearChapterProgress()
             dao.clearBadges()
+            dao.clearFocusSessions()
             dao.clearSubjects()
             dao.clearProfile()
             aiChatDao.clearMessagesForStudent("main")

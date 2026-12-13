@@ -2,33 +2,50 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary Scholar Cobalt & Ocean Teal Palette
-val BrandCobalt = Color(0xFF1D4ED8)
-val BrandCobaltDeep = Color(0xFF1E3A8A)
-val BrandCyanTeal = Color(0xFF0891B2)
-val BrandEmerald = Color(0xFF059669)
-val BrandAmber = Color(0xFFD97706)
-val BrandViolet = Color(0xFF7C3AED)
-val BrandRose = Color(0xFFE11D48)
+// User-specified Soft Lavender & Royal Iris Palette (Light)
+val BrandIrisPrimary = Color(0xFF6254A6)
+val BrandIrisDeep = Color(0xFF3E3373)
+val BrandPeriwinkleSecondary = Color(0xFF5668B8)
+val BrandSageTertiary = Color(0xFF2E856E)
+val BrandCoralRose = Color(0xFFD6456B)
+val BrandAmberWarm = Color(0xFFD97706)
 
-// Light Palette: Daylight Studio
-val LightBackground = Color(0xFFF3F6FC)
-val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFE5ECF6)
-val LightOnSurface = Color(0xFF0F172A)
-val LightOnSurfaceMuted = Color(0xFF475569)
-val LightOutline = Color(0xFFC7D2E3)
+// Light Surface & Component Tokens
+val LightDashboardBackground = Color(0xFFF8F7FC)
+val LightPureWhite = Color(0xFFFFFFFF)
+val LightSidebarWhite = Color(0xFFFFFFFF)
+val LightNavTabWhite = Color(0xFFFFFFFF)
+val LightSelectedNavTab = Color(0xFFEAE6F6)
+val LightSecondaryButton = Color(0xFFEFECF8)
+val LightSecondaryButtonText = Color(0xFF433682)
+val LightInputField = Color(0xFFFAF9FC)
+val LightSearchBar = Color(0xFFF3F1F8)
+val LightAiMessageBubble = Color(0xFFF1EFF8)
+val LightUserMessageBubble = Color(0xFFE8EDFA)
+val LightUserMessageText = Color(0xFF1A2240)
+val LightDivider = Color(0xFFEAE8F0)
+val LightOutline = Color(0xFFD9D5E6)
+val LightOnSurface = Color(0xFF1A1726)
+val LightOnSurfaceMuted = Color(0xFF5E5973)
 
-// Dark Palette: Obsidian Aurora
-val DarkBackground = Color(0xFF0B1120)
-val DarkSurface = Color(0xFF131C31)
-val DarkSurfaceVariant = Color(0xFF1B2742)
-val DarkOnSurface = Color(0xFFF1F5F9)
-val DarkOnSurfaceMuted = Color(0xFF94A3B8)
-val DarkOutline = Color(0xFF2D3E5E)
-val DarkCobalt = Color(0xFF60A5FA)
-val DarkCyanTeal = Color(0xFF22D3EE)
-val DarkEmerald = Color(0xFF34D399)
+// Harmonious Dark Companion Palette
+val DarkDashboardBackground = Color(0xFF11101C)
+val DarkSurfaceCard = Color(0xFF191728)
+val DarkSurfaceElevated = Color(0xFF221F36)
+val DarkIrisPrimary = Color(0xFFA79DF0)
+val DarkIrisOnPrimary = Color(0xFF1E144D)
+val DarkSelectedNavTab = Color(0xFF332C59)
+val DarkSecondaryButton = Color(0xFF2B2547)
+val DarkSecondaryButtonText = Color(0xFFE3DDFC)
+val DarkInputField = Color(0xFF211E33)
+val DarkSearchBar = Color(0xFF26233B)
+val DarkAiMessageBubble = Color(0xFF242138)
+val DarkUserMessageBubble = Color(0xFF222E4D)
+val DarkUserMessageText = Color(0xFFE8EDFA)
+val DarkDivider = Color(0xFF2E2A44)
+val DarkOutline = Color(0xFF3C3757)
+val DarkOnSurface = Color(0xFFF3F1FA)
+val DarkOnSurfaceMuted = Color(0xFFA6A0BD)
 
 data class SubjectVisualPalette(
     val accent: Color,
@@ -37,10 +54,10 @@ data class SubjectVisualPalette(
 )
 
 fun subjectPaletteForKey(colorKey: String): SubjectVisualPalette = when (colorKey.lowercase()) {
-    "cobalt" -> SubjectVisualPalette(Color(0xFF3B82F6), Color(0xFFEAF2FF), Color(0xFF17254A))
-    "emerald" -> SubjectVisualPalette(Color(0xFF10B981), Color(0xFFE6FAF3), Color(0xFF11332A))
-    "coral" -> SubjectVisualPalette(Color(0xFFF43F5E), Color(0xFFFFEDF1), Color(0xFF3A1A29))
-    "amber" -> SubjectVisualPalette(Color(0xFFF59E0B), Color(0xFFFFF7E3), Color(0xFF342712))
-    "plum" -> SubjectVisualPalette(Color(0xFF8B5CF6), Color(0xFFF2EDFF), Color(0xFF271D48))
-    else -> SubjectVisualPalette(Color(0xFF06B6D4), Color(0xFFE4FAFD), Color(0xFF11313D))
+    "cobalt" -> SubjectVisualPalette(Color(0xFF4F67C8), Color(0xFFE8EDFA), Color(0xFF1D2647))
+    "emerald" -> SubjectVisualPalette(Color(0xFF2E856E), Color(0xFFE7F5F0), Color(0xFF143129))
+    "coral" -> SubjectVisualPalette(Color(0xFFD6456B), Color(0xFFFCEDF1), Color(0xFF3A1A28))
+    "amber" -> SubjectVisualPalette(Color(0xFFD97706), Color(0xFFFCF3E3), Color(0xFF332613))
+    "plum" -> SubjectVisualPalette(Color(0xFF6254A6), Color(0xFFF1EFF8), Color(0xFF29224B))
+    else -> SubjectVisualPalette(Color(0xFF3B82A6), Color(0xFFE8F4FA), Color(0xFF152D3B))
 }

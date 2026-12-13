@@ -277,7 +277,8 @@ class AiAssistantTest {
             chatRepository = chatRepo,
             provider = PlaceholderAiAssistantProvider(chunkDelayMs = 0L),
             guard = guard,
-            toolRegistry = toolRegistry
+            toolRegistry = toolRegistry,
+            gateway = gateway
         )
         vm.ensureSessionInitialized()
         pumpMainLooper()
@@ -309,7 +310,8 @@ class AiAssistantTest {
             chatRepository = chatRepo,
             provider = PlaceholderAiAssistantProvider(chunkDelayMs = 0L),
             guard = guard,
-            toolRegistry = toolRegistry
+            toolRegistry = toolRegistry,
+            gateway = gateway
         )
         vm.ensureSessionInitialized()
         pumpMainLooper()
@@ -340,7 +342,8 @@ class AiAssistantTest {
             chatRepository = chatRepo,
             provider = PlaceholderAiAssistantProvider(chunkDelayMs = 0L),
             guard = guard,
-            toolRegistry = toolRegistry
+            toolRegistry = toolRegistry,
+            gateway = gateway
         )
         vm.ensureSessionInitialized()
         pumpMainLooper()
@@ -379,7 +382,8 @@ class AiAssistantTest {
             chatRepository = chatRepo,
             provider = PlaceholderAiAssistantProvider(chunkDelayMs = 0L),
             guard = guard,
-            toolRegistry = toolRegistry
+            toolRegistry = toolRegistry,
+            gateway = gateway
         )
         vm.ensureSessionInitialized()
         pumpMainLooper()
@@ -428,7 +432,8 @@ class AiAssistantTest {
             chatRepository = chatRepo,
             provider = customProvider,
             guard = guard,
-            toolRegistry = toolRegistry
+            toolRegistry = toolRegistry,
+            gateway = gateway
         )
         assertTrue(vm.isLiveCloudBackend)
         vm.ensureSessionInitialized()
@@ -438,5 +443,114 @@ class AiAssistantTest {
         vm.sendMessage("Hello")
         val msgs = awaitIdleMessages(vm, minMessages = 2)
         assertEquals("Swapped provider ok for Class 9", msgs.last().content)
+    }
+
+    @Test
+    fun `bookmarking and renaming a chat preserves custom title and tracks preview and message count`() = runBlocking {
+        setupClass9Student()
+        val vm = AiAssistantViewModel(
+            studyRepository = studyRepo,
+            contentRepository = contentRepo,
+            chatRepository = chatRepo,
+            provider = PlaceholderAiAssistantProvider(chunkDelayMs = 0L),
+            guard = guard,
+            toolRegistry = toolRegistry,
+            gateway = gateway
+        )
+        vm.ensureSessionInitialized()
+        pumpMainLooper()
+        delay(40L)
+        pumpMainLooper()
+
+        vm.sendMessage("Explain Polynomials")
+        awaitIdleMessages(vm, minMessages = 2)
+        val sessionId = vm.activeSession.value!!.id
+        assertEquals(2, vm.activeSession.value?.messageCount)
+        assertFalse(vm.activeSession.value?.lastMessagePreview.orEmpty().contains("[Sample Mode"))
+
+        vm.saveAndRenameSession(sessionId, "Board Exam Polynomials", markSaved = true)
+        withTimeout(3_000L) {
+            while (vm.activeSession.value?.isSaved != true) {
+                pumpMainLooper()
+                delay(15L)
+            }
+        }
+        assertTrue(vm.activeSession.value?.hasCustomTitle == true)
+        assertEquals("Board Exam Polynomials", vm.activeSession.value?.title)
+
+        // Subsequent follow-up must keep the user's custom chat title intact
+        vm.sendMessage("Give me an example")
+        awaitIdleMessages(vm, minMessages = 4)
+        assertEquals("Board Exam Polynomials", vm.activeSession.value?.title)
+        assertEquals(4, vm.activeSession.value?.messageCount)
+        assertTrue(vm.activeSession.value?.isSaved == true)
+
+        vm.toggleSaveSession(sessionId)
+        withTimeout(3_000L) {
+            while (vm.activeSession.value?.isSaved != false) {
+                pumpMainLooper()
+                delay(15L)
+            }
+        }
+        assertFalse(vm.activeSession.value!!.isSaved)
+    }
+
+    @Test
+    fun `saving individual AI reply and full chat transcript to Subject Notes enforces authorization`() = runBlocking {
+        setupClass9Student()
+        val vm = AiAssistantViewModel(
+            studyRepository = studyRepo,
+            contentRepository = contentRepo,
+            chatRepository = chatRepo,
+            provider = PlaceholderAiAssistantProvider(chunkDelayMs = 0L),
+            guard = guard,
+            toolRegistry = toolRegistry,
+            gateway = gateway
+        )
+        vm.ensureSessionInitialized()
+        pumpMainLooper()
+        delay(40L)
+        pumpMainLooper()
+
+        vm.sendMessage("Explain Polynomials")
+        val msgs = awaitIdleMessages(vm, minMessages = 2)
+        val reply = msgs.last()
+        val sessionId = vm.activeSession.value!!.id
+
+        vm.saveReplyToNotes(reply.content, suggestedTitle = "Polynomials Summary")
+        withTimeout(3_000L) {
+            while (studyRepo.observeNotes().first().isEmpty()) {
+                pumpMainLooper()
+                delay(15L)
+            }
+        }
+        val firstNote = studyRepo.observeNotes().first().first()
+        assertEquals("Polynomials Summary", firstNote.title)
+        assertEquals("maths_9", firstNote.subjectId)
+        assertFalse(firstNote.bodyText.contains("[Sample Mode"))
+
+        vm.saveFullChatToNotes(sessionId)
+        withTimeout(3_000L) {
+            while (studyRepo.observeNotes().first().size < 2) {
+                pumpMainLooper()
+                delay(15L)
+            }
+        }
+        val exportedNote = studyRepo.observeNotes().first().first { it.title.endsWith("(AI Chat)") }
+        assertTrue(exportedNote.bodyText.contains("You:"))
+        assertTrue(exportedNote.bodyText.contains("AI Tutor:"))
+
+        // Locked session cannot save notes
+        vm.toggleSessionLock()
+        pumpMainLooper()
+        vm.saveReplyToNotes("Blocked note attempt")
+        withTimeout(3_000L) {
+            while (vm.responseState.value !is AiResponseState.Error) {
+                pumpMainLooper()
+                delay(15L)
+            }
+        }
+        assertTrue(vm.responseState.value is AiResponseState.Error)
+        assertEquals(2, studyRepo.observeNotes().first().size)
     }
 }

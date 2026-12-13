@@ -56,7 +56,8 @@ class AiAssistantViewModel(
     private val chatRepository: AiChatRepository,
     private val provider: AiAssistantProvider,
     private val guard: StudentAuthorizationGuard,
-    private val toolRegistry: StudyToolRegistry
+    private val toolRegistry: StudyToolRegistry,
+    private val gateway: AuthorizedStudyDataGateway
 ) : ViewModel() {
 
     val isLiveCloudBackend: Boolean get() = provider.isLiveCloudBackend
@@ -72,6 +73,9 @@ class AiAssistantViewModel(
 
     private val _responseState = MutableStateFlow<AiResponseState>(AiResponseState.Idle)
     val responseState: StateFlow<AiResponseState> = _responseState.asStateFlow()
+
+    private val _statusMessage = MutableStateFlow<String?>(null)
+    val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
     private var activeStreamJob: Job? = null
 
@@ -250,6 +254,153 @@ class AiAssistantViewModel(
         _responseState.value = AiResponseState.Idle
     }
 
+    fun clearStatusMessage() {
+        _statusMessage.value = null
+    }
+
+    fun toggleSaveSession(sessionId: String) {
+        viewModelScope.launch {
+            try {
+                val ctx = authContextFlow.first()
+                val token = ctx.token
+                    ?: throw AuthorizationException("Unlock your student session to save chats.")
+                val target = chatRepository.getSession(token, token.studentId, sessionId) ?: return@launch
+                val nextSaved = !target.isSaved
+                val updated = chatRepository.setSessionSaved(
+                    session = token,
+                    studentId = token.studentId,
+                    chatSessionId = sessionId,
+                    saved = nextSaved
+                )
+                if (updated != null) {
+                    if (_activeSessionId.value == updated.id || _optimisticSession.value?.id == updated.id) {
+                        _optimisticSession.value = updated
+                    }
+                    _statusMessage.value = if (nextSaved) {
+                        "Saved \"${updated.title}\" to chat bookmarks."
+                    } else {
+                        "Removed \"${updated.title}\" from saved chats."
+                    }
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                _responseState.value = AiResponseState.Error(
+                    userMessage = t.localizedMessage ?: "Could not update saved chat."
+                )
+            }
+        }
+    }
+
+    fun saveAndRenameSession(sessionId: String, newTitle: String, markSaved: Boolean = true) {
+        viewModelScope.launch {
+            try {
+                val ctx = authContextFlow.first()
+                val token = ctx.token
+                    ?: throw AuthorizationException("Unlock your student session to save chats.")
+                val updated = chatRepository.setSessionSaved(
+                    session = token,
+                    studentId = token.studentId,
+                    chatSessionId = sessionId,
+                    saved = markSaved,
+                    customTitle = newTitle
+                )
+                if (updated != null) {
+                    if (_activeSessionId.value == updated.id || _optimisticSession.value?.id == updated.id) {
+                        _optimisticSession.value = updated
+                    }
+                    _statusMessage.value = if (markSaved) {
+                        "Saved as \"${updated.title}\"."
+                    } else {
+                        "Renamed chat to \"${updated.title}\"."
+                    }
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (valErr: ToolValidationException) {
+                _responseState.value = AiResponseState.Error(valErr.message ?: "Enter a valid chat title.")
+            } catch (t: Throwable) {
+                _responseState.value = AiResponseState.Error(t.localizedMessage ?: "Could not rename chat.")
+            }
+        }
+    }
+
+    fun saveReplyToNotes(content: String, suggestedTitle: String? = null) {
+        viewModelScope.launch {
+            try {
+                val ctx = authContextFlow.first()
+                val token = ctx.token
+                    ?: throw AuthorizationException("Unlock your student session before saving notes.")
+                val session = activeSession.value
+                val cleanBody = content
+                    .lineSequence()
+                    .filterNot { it.trim().startsWith("[Sample Mode") || it.trim().startsWith("[सैंपल मोड") }
+                    .joinToString("\n")
+                    .trim()
+                    .ifBlank { content.trim() }
+
+                val rawTitle = suggestedTitle?.takeIf { it.isNotBlank() }
+                    ?: session?.activeChapterTitle?.let { "$it — AI Study Note" }
+                    ?: session?.title?.takeIf { !it.startsWith("New Study Chat") }
+                    ?: "AI Tutor Study Note"
+
+                val savedNote = gateway.saveStudyNoteFromAi(
+                    session = token,
+                    targetStudentId = token.studentId,
+                    subjectId = session?.activeSubjectId,
+                    chapterId = session?.activeChapterId,
+                    title = rawTitle.take(120),
+                    bodyText = cleanBody
+                )
+                val subName = ctx.subjects.firstOrNull { it.subjectId == savedNote.subjectId }?.displayName ?: "Notes"
+                _statusMessage.value = "Saved to $subName Notes: \"${savedNote.title}\"."
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                _responseState.value = AiResponseState.Error(t.localizedMessage ?: "Could not save note.")
+            }
+        }
+    }
+
+    fun saveFullChatToNotes(sessionId: String) {
+        viewModelScope.launch {
+            try {
+                val ctx = authContextFlow.first()
+                val token = ctx.token
+                    ?: throw AuthorizationException("Unlock your student session before exporting notes.")
+                val session = chatRepository.getSession(token, token.studentId, sessionId) ?: return@launch
+                val msgs = chatRepository.getMessagesForExport(token, token.studentId, sessionId)
+                if (msgs.isEmpty()) {
+                    _statusMessage.value = "Start a conversation first before saving to Notes."
+                    return@launch
+                }
+                val transcript = msgs.joinToString("\n\n") { m ->
+                    val speaker = if (m.role == com.example.ai.model.AiChatRole.USER.key) "You" else "AI Tutor"
+                    val cleanText = m.content
+                        .lineSequence()
+                        .filterNot { it.trim().startsWith("[Sample Mode") || it.trim().startsWith("[सैंपल मोड") }
+                        .joinToString("\n")
+                        .trim()
+                    "$speaker:\n$cleanText"
+                }
+                val savedNote = gateway.saveStudyNoteFromAi(
+                    session = token,
+                    targetStudentId = token.studentId,
+                    subjectId = session.activeSubjectId,
+                    chapterId = session.activeChapterId,
+                    title = "${session.title} (AI Chat)",
+                    bodyText = transcript.take(7900)
+                )
+                val subName = ctx.subjects.firstOrNull { it.subjectId == savedNote.subjectId }?.displayName ?: "Notes"
+                _statusMessage.value = "Saved full chat to $subName Notes."
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                _responseState.value = AiResponseState.Error(t.localizedMessage ?: "Could not save chat to Notes.")
+            }
+        }
+    }
+
     fun dismissError() {
         if (_responseState.value is AiResponseState.Error) {
             _responseState.value = AiResponseState.Idle
@@ -384,13 +535,14 @@ class AiAssistantViewModel(
                         isSamplePlaceholder = finalChunk.isSamplePlaceholder
                     )
 
-                    val updatedSession = sessionEntity.copy(
+                    val latestSession = chatRepository.getSession(token, token.studentId, sessionEntity.id) ?: sessionEntity
+                    val updatedSession = latestSession.copy(
                         classLevel = token.classLevel,
-                        activeSubjectId = finalChunk.updatedSubjectId ?: sessionEntity.activeSubjectId,
-                        activeSubjectName = finalChunk.updatedSubjectName ?: sessionEntity.activeSubjectName,
-                        activeChapterId = finalChunk.updatedChapterId ?: sessionEntity.activeChapterId,
-                        activeChapterTitle = finalChunk.updatedChapterTitle ?: sessionEntity.activeChapterTitle,
-                        lastTopicSummary = finalChunk.updatedTopicSummary ?: sessionEntity.lastTopicSummary,
+                        activeSubjectId = finalChunk.updatedSubjectId ?: latestSession.activeSubjectId,
+                        activeSubjectName = finalChunk.updatedSubjectName ?: latestSession.activeSubjectName,
+                        activeChapterId = finalChunk.updatedChapterId ?: latestSession.activeChapterId,
+                        activeChapterTitle = finalChunk.updatedChapterTitle ?: latestSession.activeChapterTitle,
+                        lastTopicSummary = finalChunk.updatedTopicSummary ?: latestSession.lastTopicSummary,
                         lastIntentKey = finalChunk.detectedIntent.key,
                         pendingClarificationTopic = finalChunk.pendingClarificationTopic,
                         updatedAtMillis = System.currentTimeMillis()
@@ -475,7 +627,8 @@ class AiAssistantViewModel(
                 chatRepository = chatRepository,
                 provider = provider,
                 guard = guard,
-                toolRegistry = toolRegistry
+                toolRegistry = toolRegistry,
+                gateway = gateway
             )
         }
     }

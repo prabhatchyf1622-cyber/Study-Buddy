@@ -421,6 +421,43 @@ class AuthorizedStudyDataGateway(
         return savedItem
     }
 
+    suspend fun saveStudyNoteFromAi(
+        session: StudentSessionToken?,
+        targetStudentId: String,
+        subjectId: String?,
+        chapterId: String?,
+        title: String,
+        bodyText: String
+    ): StudyNote {
+        val verified = guard.requireAuthorized(session, targetStudentId, ToolScope.READ_RESOURCES)
+        val subjects = repository.observeSubjects().first()
+        val resolvedSubjectId = subjectId?.takeIf { it.isNotBlank() }?.let {
+            guard.requireValidSubjectAccess(verified, it)
+        } ?: subjects.firstOrNull()?.subjectId
+            ?: throw ToolValidationException("Add a subject on your shelf before saving notes.")
+
+        val cleanTitle = guard.sanitizeTextInput(title, maxLength = 150, fieldName = "noteTitle")
+        val cleanBody = guard.sanitizeTextInput(bodyText, maxLength = 8000, fieldName = "noteBody")
+        val noteId = UUID.randomUUID().toString()
+        repository.saveNote(
+            noteId = noteId,
+            isNew = true,
+            subjectId = resolvedSubjectId,
+            chapterId = chapterId?.takeIf { it.isNotBlank() },
+            title = cleanTitle,
+            bodyText = cleanBody,
+            localAttachmentIds = emptyList()
+        ).getOrThrow()
+
+        return StudyNote(
+            id = noteId,
+            subjectId = resolvedSubjectId,
+            chapterId = chapterId,
+            title = cleanTitle,
+            bodyText = cleanBody
+        )
+    }
+
     companion object {
         private val SEARCH_STOP_WORDS = setOf(
             "the", "and", "for", "with", "from", "that", "this", "into", "what", "why",

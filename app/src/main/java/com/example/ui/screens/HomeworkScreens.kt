@@ -82,6 +82,10 @@ import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.LocalAttachmentsSection
 import com.example.ui.components.StudyBackTopBar
 import com.example.ui.components.StudyDatePickerDialog
+import com.example.ui.components.studyDividerBorder
+import com.example.ui.components.studyFilterChipColors
+import com.example.ui.components.studyInputFieldColors
+import com.example.ui.components.studySecondaryOutlinedButtonColors
 
 enum class HomeworkFilter(val label: String) {
     ALL("All"),
@@ -100,7 +104,7 @@ fun HomeworkListScreen(
     onEditHomework: (HomeworkItem) -> Unit,
     onToggleDone: (HomeworkItem) -> Unit,
     onDeleteHomework: (HomeworkItem) -> Unit,
-    onOpenMenu: (() -> Unit)? = null
+    showBack: Boolean = true
 ) {
     var selectedFilter by remember { mutableStateOf(HomeworkFilter.ALL) }
     var deleteCandidate by remember { mutableStateOf<HomeworkItem?>(null) }
@@ -126,10 +130,12 @@ fun HomeworkListScreen(
     val title = subjectIdFilter?.let { subjectMap[it]?.displayName?.plus(" Homework") } ?: "All Homework"
 
     Scaffold(
-        topBar = { StudyBackTopBar(title = title, onBack = onBack, onOpenMenu = onOpenMenu) },
+        topBar = { StudyBackTopBar(title = title, onBack = onBack, showBack = showBack) },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { onAddHomework(subjectIdFilter) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.testTag("add_homework_fab")
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add homework")
@@ -153,7 +159,7 @@ fun HomeworkListScreen(
                 item {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                        border = studyDividerBorder()
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
@@ -184,6 +190,7 @@ fun HomeworkListScreen(
                             FilterChip(
                                 selected = selectedFilter == filter,
                                 onClick = { selectedFilter = filter },
+                                colors = studyFilterChipColors(),
                                 label = { Text(filter.label) }
                             )
                         }
@@ -248,11 +255,8 @@ private fun HomeworkCard(
             .clickable(onClick = onClick)
             .testTag("homework_card_${item.id}"),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(
-            1.dp,
-            if (isOverdue) MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
-            else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
-        )
+        border = if (isOverdue) BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f))
+        else studyDividerBorder()
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -413,6 +417,7 @@ fun HomeworkEditorScreen(
                         readOnly = true,
                         label = { Text("Subject") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = subjectDropdownOpen) },
+                        colors = studyInputFieldColors(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -441,6 +446,7 @@ fun HomeworkEditorScreen(
                     },
                     label = { Text("Homework title *") },
                     singleLine = true,
+                    colors = studyInputFieldColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("homework_title_input")
@@ -452,11 +458,14 @@ fun HomeworkEditorScreen(
                     label = { Text("Details / page numbers (optional)") },
                     minLines = 3,
                     maxLines = 6,
+                    colors = studyInputFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedButton(
                     onClick = { showDatePicker = true },
+                    colors = studySecondaryOutlinedButtonColors(),
+                    border = studyDividerBorder(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
@@ -470,7 +479,7 @@ fun HomeworkEditorScreen(
 
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                    border = studyDividerBorder()
                 ) {
                     Row(
                         modifier = Modifier

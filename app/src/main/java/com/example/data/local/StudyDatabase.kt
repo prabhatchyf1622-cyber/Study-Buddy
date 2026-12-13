@@ -18,6 +18,7 @@ import com.example.data.model.ChapterProgressRecord
 import com.example.data.model.CustomQuestion
 import com.example.data.model.EarnedBadge
 import com.example.data.model.ExamEntry
+import com.example.data.model.FocusSessionRecord
 import com.example.data.model.HomeworkItem
 import com.example.data.model.MockAttempt
 import com.example.data.model.PracticeSession
@@ -231,6 +232,15 @@ interface StudyDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertBadges(badges: List<EarnedBadge>)
 
+    @Query("SELECT * FROM focus_sessions ORDER BY completedAtMillis DESC")
+    fun observeFocusSessions(): Flow<List<FocusSessionRecord>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFocusSession(record: FocusSessionRecord)
+
+    @Query("DELETE FROM focus_sessions")
+    suspend fun clearFocusSessions()
+
     @Query("DELETE FROM user_profile")
     suspend fun clearProfile()
 
@@ -268,7 +278,7 @@ interface StudyDao {
 @Dao
 interface AiChatDao {
 
-    @Query("SELECT * FROM ai_chat_sessions WHERE studentId = :studentId ORDER BY updatedAtMillis DESC")
+    @Query("SELECT * FROM ai_chat_sessions WHERE studentId = :studentId ORDER BY isSaved DESC, updatedAtMillis DESC")
     fun observeSessions(studentId: String): Flow<List<AiChatSessionEntity>>
 
     @Query("SELECT * FROM ai_chat_sessions WHERE id = :sessionId AND studentId = :studentId LIMIT 1")
@@ -315,10 +325,11 @@ interface AiChatDao {
         StudyNote::class,
         ChapterProgressRecord::class,
         EarnedBadge::class,
+        FocusSessionRecord::class,
         AiChatSessionEntity::class,
         AiChatMessageEntity::class
     ],
-    version = 2,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(StudyTypeConverters::class)
@@ -378,6 +389,42 @@ abstract class StudyDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `ai_chat_sessions` ADD COLUMN `isSaved` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `ai_chat_sessions` ADD COLUMN `hasCustomTitle` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `ai_chat_sessions` ADD COLUMN `lastMessagePreview` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `ai_chat_sessions` ADD COLUMN `messageCount` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `ai_chat_sessions` ADD COLUMN `savedAtMillis` INTEGER")
+            }
+        }
+
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `focus_sessions` (
+                        `id` TEXT NOT NULL,
+                        `subjectId` TEXT NOT NULL,
+                        `subjectName` TEXT NOT NULL,
+                        `modeKey` TEXT NOT NULL,
+                        `durationMinutes` INTEGER NOT NULL,
+                        `goalText` TEXT NOT NULL,
+                        `completedDate` TEXT NOT NULL,
+                        `completedAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("UPDATE `user_profile` SET `themeMode` = 'light' WHERE `themeMode` = 'system'")
+            }
+        }
+
         fun getInstance(context: Context): StudyDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -385,7 +432,7 @@ abstract class StudyDatabase : RoomDatabase() {
                     StudyDatabase::class.java,
                     "study_buddy.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }

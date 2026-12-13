@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +37,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -51,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,21 +70,28 @@ import com.example.data.model.CustomQuestion
 import com.example.data.model.QuestionType
 import com.example.domain.StudyBadges
 import com.example.domain.StudyLogic
+import com.example.ui.ALL_SUBJECTS_PRACTICE_ID
 import com.example.ui.StudyDashboardData
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.StudyBackTopBar
+import com.example.ui.components.studyDividerBorder
+import com.example.ui.components.studyFilterChipColors
+import com.example.ui.components.studyInputFieldColors
+import com.example.ui.components.studySecondaryOutlinedButtonColors
+import com.example.ui.theme.studyColors
 import java.util.UUID
 
 @Composable
 fun PracticeScreen(
     subjectId: String,
     data: StudyDashboardData,
-    chapters: List<BundledChapter>,
-    dailyQuestions: List<BundledQuestion>,
+    chaptersForSubject: (String) -> List<BundledChapter>,
+    buildDailyQuestions: (String) -> List<BundledQuestion>,
     isBusy: Boolean,
     onBack: () -> Unit,
     onSaveSession: (
         sessionId: String,
+        subjectId: String,
         questionIds: List<String>,
         answers: List<Map<String, Any>>,
         correctCount: Int,
@@ -90,6 +100,7 @@ fun PracticeScreen(
         onSaved: (List<String>) -> Unit
     ) -> Unit,
     onSaveCustomQuestion: (
+        targetSubjectId: String,
         chapterId: String,
         questionType: String,
         prompt: String,
@@ -101,20 +112,41 @@ fun PracticeScreen(
     ) -> Unit,
     onDeleteCustomQuestion: (String) -> Unit
 ) {
-    val subjectName = data.subjects.firstOrNull { it.subjectId == subjectId }?.displayName ?: "Practice"
+    var selectedSubjectId by remember(subjectId) { mutableStateOf(subjectId) }
+    val subjectNameMap = remember(data.subjects) {
+        data.subjects.associate { it.subjectId to it.displayName }
+    }
+    val subjectName = if (selectedSubjectId == ALL_SUBJECTS_PRACTICE_ID) {
+        "All Subjects"
+    } else {
+        subjectNameMap[selectedSubjectId] ?: "Practice"
+    }
     var activeTab by remember { mutableIntStateOf(0) }
     var showCreateCustom by remember { mutableStateOf(false) }
 
-    val customForSubject = remember(data.customQuestions, subjectId) {
-        data.customQuestions.filter { it.subjectId == subjectId }
+    val dailyQuestions = remember(selectedSubjectId, data.subjects, data.customQuestions) {
+        buildDailyQuestions(selectedSubjectId)
+    }
+    val customForSubject = remember(data.customQuestions, selectedSubjectId) {
+        if (selectedSubjectId == ALL_SUBJECTS_PRACTICE_ID) data.customQuestions
+        else data.customQuestions.filter { it.subjectId == selectedSubjectId }
+    }
+    val customTargetSubjectId = remember(selectedSubjectId, data.subjects) {
+        if (selectedSubjectId == ALL_SUBJECTS_PRACTICE_ID) data.subjects.firstOrNull()?.subjectId.orEmpty()
+        else selectedSubjectId
+    }
+    val chaptersForCustom = remember(customTargetSubjectId) {
+        chaptersForSubject(customTargetSubjectId)
     }
 
     Scaffold(
         topBar = { StudyBackTopBar(title = "$subjectName Practice", onBack = onBack) },
         floatingActionButton = {
-            if (activeTab == 1) {
+            if (activeTab == 1 && customTargetSubjectId.isNotEmpty()) {
                 FloatingActionButton(
                     onClick = { showCreateCustom = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.testTag("add_custom_question_fab")
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Add custom question")
@@ -134,7 +166,39 @@ fun PracticeScreen(
                     .widthIn(max = 720.dp)
                     .fillMaxSize()
             ) {
-                TabRow(selectedTabIndex = activeTab) {
+                if (data.subjects.isNotEmpty()) {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.testTag("practice_subject_switcher")
+                    ) {
+                        item(key = ALL_SUBJECTS_PRACTICE_ID) {
+                            FilterChip(
+                                selected = selectedSubjectId == ALL_SUBJECTS_PRACTICE_ID,
+                                onClick = { selectedSubjectId = ALL_SUBJECTS_PRACTICE_ID },
+                                colors = studyFilterChipColors(),
+                                label = { Text("All Subjects") },
+                                modifier = Modifier.testTag("practice_subject_chip_all")
+                            )
+                        }
+                        items(data.subjects, key = { it.subjectId }) { sub ->
+                            FilterChip(
+                                selected = selectedSubjectId == sub.subjectId,
+                                onClick = { selectedSubjectId = sub.subjectId },
+                                colors = studyFilterChipColors(),
+                                label = { Text(sub.displayName) },
+                                modifier = Modifier.testTag("practice_subject_chip_${sub.subjectId}")
+                            )
+                        }
+                    }
+                }
+
+                TabRow(
+                    selectedTabIndex = activeTab,
+                    containerColor = MaterialTheme.studyColors.navigationBarBackground,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    divider = { HorizontalDivider(color = MaterialTheme.studyColors.divider) }
+                ) {
                     Tab(
                         selected = activeTab == 0,
                         onClick = { activeTab = 0 },
@@ -148,18 +212,25 @@ fun PracticeScreen(
                 }
 
                 if (activeTab == 0) {
-                    DailyPracticeRunner(
-                        questions = dailyQuestions,
-                        isBusy = isBusy,
-                        onSaveSession = onSaveSession,
-                        onSwitchToCustom = {
-                            activeTab = 1
-                            showCreateCustom = true
-                        }
-                    )
+                    key(selectedSubjectId, dailyQuestions.map { it.id }) {
+                        DailyPracticeRunner(
+                            questions = dailyQuestions,
+                            subjectNameMap = subjectNameMap,
+                            isAllSubjects = selectedSubjectId == ALL_SUBJECTS_PRACTICE_ID,
+                            isBusy = isBusy,
+                            onSaveSession = { sessionId, qIds, answers, correct, total, selfScore, onSaved ->
+                                onSaveSession(sessionId, selectedSubjectId, qIds, answers, correct, total, selfScore, onSaved)
+                            },
+                            onSwitchToCustom = {
+                                activeTab = 1
+                                showCreateCustom = true
+                            }
+                        )
+                    }
                 } else {
                     CustomQuestionsTab(
                         questions = customForSubject,
+                        subjectNameMap = subjectNameMap,
                         onDelete = onDeleteCustomQuestion,
                         onAdd = { showCreateCustom = true }
                     )
@@ -168,11 +239,11 @@ fun PracticeScreen(
         }
     }
 
-    if (showCreateCustom) {
+    if (showCreateCustom && customTargetSubjectId.isNotEmpty()) {
         CreateCustomQuestionDialog(
-            chapters = chapters,
+            chapters = chaptersForCustom,
             onSave = { chId, qType, prompt, options, correctId, accepted, modelAns ->
-                onSaveCustomQuestion(chId, qType, prompt, options, correctId, accepted, modelAns) {
+                onSaveCustomQuestion(customTargetSubjectId, chId, qType, prompt, options, correctId, accepted, modelAns) {
                     showCreateCustom = false
                 }
             },
@@ -184,6 +255,8 @@ fun PracticeScreen(
 @Composable
 private fun DailyPracticeRunner(
     questions: List<BundledQuestion>,
+    subjectNameMap: Map<String, String>,
+    isAllSubjects: Boolean,
     isBusy: Boolean,
     onSaveSession: (
         sessionId: String,
@@ -201,7 +274,7 @@ private fun DailyPracticeRunner(
             EmptyStateCard(
                 icon = Icons.Default.Quiz,
                 title = "No bundled questions for this subject yet",
-                description = "Bundled practice questions currently cover Maths and Science. You can add your own questions anytime!",
+                description = "Bundled practice questions cover all standard CBSE subjects. You can add your own questions for this custom subject anytime!",
                 actionLabel = "Add My Own Question",
                 onAction = onSwitchToCustom
             )
@@ -336,7 +409,7 @@ private fun DailyPracticeRunner(
                 }
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                    border = studyDividerBorder()
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(q.prompt, style = MaterialTheme.typography.titleMedium)
@@ -386,12 +459,25 @@ private fun DailyPracticeRunner(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Question ${currentIndex + 1} of ${questions.size}", style = MaterialTheme.typography.titleMedium)
-            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
-                Text(
-                    text = question.type.name,
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                val qSubjectLabel = subjectNameMap[question.subjectId]
+                if (isAllSubjects && qSubjectLabel != null) {
+                    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Text(
+                            text = qSubjectLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
+                    Text(
+                        text = question.type.name,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
             }
         }
         LinearProgressIndicator(
@@ -401,7 +487,7 @@ private fun DailyPracticeRunner(
 
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+            border = studyDividerBorder()
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(question.prompt, style = MaterialTheme.typography.titleLarge)
@@ -416,12 +502,10 @@ private fun DailyPracticeRunner(
                                     .fillMaxWidth()
                                     .clickable { mcqAnswers[question.id] = opt.id },
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (isChosen) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isChosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                                )
+                                color = if (isChosen) MaterialTheme.studyColors.selectedNavTab
+                                else MaterialTheme.studyColors.inputFieldContainer,
+                                border = if (isChosen) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                                else studyDividerBorder()
                             ) {
                                 Row(
                                     modifier = Modifier.padding(12.dp),
@@ -441,6 +525,7 @@ private fun DailyPracticeRunner(
                             onValueChange = { shortAnswers[question.id] = it },
                             label = { Text("Your answer") },
                             singleLine = true,
+                            colors = studyInputFieldColors(),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("practice_short_input")
@@ -453,17 +538,21 @@ private fun DailyPracticeRunner(
                             onValueChange = { longResponses[question.id] = it },
                             label = { Text("Write your key points (optional)") },
                             minLines = 3,
+                            colors = studyInputFieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
                         val revealed = question.id in modelRevealedFor
                         OutlinedButton(
-                            onClick = { modelRevealedFor = modelRevealedFor + question.id }
+                            onClick = { modelRevealedFor = modelRevealedFor + question.id },
+                            colors = studySecondaryOutlinedButtonColors(),
+                            border = studyDividerBorder()
                         ) {
                             Text(if (revealed) "Model Answer Shown" else "Reveal Model Answer & Self-Check")
                         }
                         if (revealed) {
                             Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                color = MaterialTheme.studyColors.aiMessageContainer,
+                                border = studyDividerBorder(),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -478,11 +567,13 @@ private fun DailyPracticeRunner(
                                         FilterChip(
                                             selected = mark == 1,
                                             onClick = { longSelfMarks[question.id] = 1 },
+                                            colors = studyFilterChipColors(),
                                             label = { Text("Got It") }
                                         )
                                         FilterChip(
                                             selected = mark == 0,
                                             onClick = { longSelfMarks[question.id] = 0 },
+                                            colors = studyFilterChipColors(),
                                             label = { Text("Needs Review") }
                                         )
                                     }
@@ -500,7 +591,9 @@ private fun DailyPracticeRunner(
         ) {
             OutlinedButton(
                 onClick = { if (currentIndex > 0) currentIndex-- },
-                enabled = currentIndex > 0
+                enabled = currentIndex > 0,
+                colors = studySecondaryOutlinedButtonColors(),
+                border = studyDividerBorder()
             ) {
                 Text("Previous")
             }
@@ -534,6 +627,7 @@ private fun DailyPracticeRunner(
 @Composable
 private fun CustomQuestionsTab(
     questions: List<CustomQuestion>,
+    subjectNameMap: Map<String, String>,
     onDelete: (String) -> Unit,
     onAdd: () -> Unit
 ) {
@@ -557,14 +651,16 @@ private fun CustomQuestionsTab(
         items(questions, key = { it.id }) { q ->
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                border = studyDividerBorder()
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(q.questionType, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        val subLabel = subjectNameMap[q.subjectId]
+                        val tagLine = if (subLabel != null) "${q.questionType} · $subLabel" else q.questionType
+                        Text(tagLine, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         Text(q.prompt, style = MaterialTheme.typography.titleMedium)
                     }
                     IconButton(onClick = { onDelete(q.id) }) {
@@ -614,6 +710,7 @@ private fun CreateCustomQuestionDialog(
                         FilterChip(
                             selected = qType == t,
                             onClick = { qType = t; error = null },
+                            colors = studyFilterChipColors(),
                             label = { Text(t) }
                         )
                     }
@@ -623,6 +720,7 @@ private fun CreateCustomQuestionDialog(
                     onValueChange = { prompt = it; error = null },
                     label = { Text("Question prompt *") },
                     minLines = 2,
+                    colors = studyInputFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 when (qType) {
@@ -631,18 +729,20 @@ private fun CreateCustomQuestionDialog(
                             value = shortAnswer,
                             onValueChange = { shortAnswer = it; error = null },
                             label = { Text("Accepted answer(s), comma-separated *") },
+                            colors = studyInputFieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                     "MCQ" -> {
-                        OutlinedTextField(value = optA, onValueChange = { optA = it }, label = { Text("Option A *") })
-                        OutlinedTextField(value = optB, onValueChange = { optB = it }, label = { Text("Option B *") })
-                        OutlinedTextField(value = optC, onValueChange = { optC = it }, label = { Text("Option C (optional)") })
+                        OutlinedTextField(value = optA, onValueChange = { optA = it }, label = { Text("Option A *") }, colors = studyInputFieldColors())
+                        OutlinedTextField(value = optB, onValueChange = { optB = it }, label = { Text("Option B *") }, colors = studyInputFieldColors())
+                        OutlinedTextField(value = optC, onValueChange = { optC = it }, label = { Text("Option C (optional)") }, colors = studyInputFieldColors())
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("a", "b", "c").forEach { id ->
                                 FilterChip(
                                     selected = correctOpt == id,
                                     onClick = { correctOpt = id },
+                                    colors = studyFilterChipColors(),
                                     label = { Text("Correct: ${id.uppercase()}") }
                                 )
                             }
@@ -654,6 +754,7 @@ private fun CreateCustomQuestionDialog(
                             onValueChange = { modelAns = it; error = null },
                             label = { Text("Model answer *") },
                             minLines = 3,
+                            colors = studyInputFieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

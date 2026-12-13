@@ -14,19 +14,15 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -52,9 +48,9 @@ import com.example.data.local.StudyRepository
 import com.example.data.model.ThemePreference
 import com.example.files.LocalAttachmentStore
 import com.example.notifications.ReminderScheduler
+import com.example.ui.GENERAL_FOCUS_SUBJECT_ID
 import com.example.ui.StudyViewModel
 import com.example.ui.components.StudyBottomNavBar
-import com.example.ui.components.StudyDrawerContent
 import com.example.ui.components.StudyNavTab
 import com.example.ui.components.StudyNavigationRail
 import com.example.ui.screens.AiAssistantScreen
@@ -72,7 +68,6 @@ import com.example.ui.screens.SubjectDetailScreen
 import com.example.ui.screens.TestsScreen
 import com.example.ui.screens.TimetableScreen
 import com.example.ui.theme.StudyBuddyTheme
-import kotlinx.coroutines.launch
 
 object StudyRoutes {
     const val HOME = "home"
@@ -184,7 +179,7 @@ fun StudyBuddyAppRoot() {
 
     val themePref = when (val ps = data.profileState) {
         is ProfileLoadState.Present -> ThemePreference.fromKey(ps.profile.themeMode)
-        else -> ThemePreference.SYSTEM
+        else -> ThemePreference.LIGHT
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -231,11 +226,18 @@ fun StudyBuddyAppRoot() {
 
             is ProfileLoadState.Present -> {
                 val navController = rememberNavController()
-                val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-                val scope = rememberCoroutineScope()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
                 val currentSubjectArg = navBackStackEntry?.arguments?.getString("subjectId")
+
+                val aiStatus by aiViewModel.statusMessage.collectAsStateWithLifecycle()
+                LaunchedEffect(aiStatus) {
+                    val msg = aiStatus
+                    if (msg != null) {
+                        viewModel.showMessage(msg)
+                        aiViewModel.clearStatusMessage()
+                    }
+                }
 
                 val activeTab: StudyNavTab? = when (currentRoute) {
                     StudyRoutes.HOME -> StudyNavTab.HOME
@@ -246,7 +248,6 @@ fun StudyBuddyAppRoot() {
                     StudyRoutes.PROGRESS -> StudyNavTab.PROGRESS
                     else -> null
                 }
-                val showTopLevelNav = activeTab != null
                 val pendingHomeworkCount = remember(data.homework) {
                     data.homework.count { !it.done }
                 }
@@ -254,85 +255,60 @@ fun StudyBuddyAppRoot() {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val useNavRail = maxWidth >= 600.dp
 
-                    ModalNavigationDrawer(
-                        drawerState = drawerState,
-                        gesturesEnabled = showTopLevelNav,
-                        drawerContent = {
-                            StudyDrawerContent(
-                                classLevel = ps.profile.classLevel,
-                                selectedTab = activeTab,
-                                pendingHomeworkCount = pendingHomeworkCount,
-                                hasSubjects = data.subjects.isNotEmpty(),
-                                onSelectTab = { tab ->
-                                    scope.launch { drawerState.close() }
-                                    navigateTopLevelTab(navController, tab)
-                                },
-                                onOpenFocusTimer = {
-                                    scope.launch { drawerState.close() }
-                                    val firstSub = data.subjects.firstOrNull()
-                                    if (firstSub != null) {
-                                        viewModel.openFocusTimer(firstSub.subjectId, firstSub.displayName)
-                                        navController.navigate(StudyRoutes.focusTimer(firstSub.subjectId, firstSub.displayName))
-                                    }
-                                },
-                                onOpenSettings = {
-                                    scope.launch { drawerState.close() }
-                                    navController.navigate(StudyRoutes.SETTINGS)
-                                }
-                            )
-                        }
-                    ) {
-                        Scaffold(
-                            snackbarHost = { SnackbarHost(snackbarHostState) },
-                            bottomBar = {
-                                if (activeTab != null && !useNavRail) {
-                                    StudyBottomNavBar(
-                                        selectedTab = activeTab,
-                                        pendingHomeworkCount = pendingHomeworkCount,
-                                        onSelectTab = { tab -> navigateTopLevelTab(navController, tab) }
-                                    )
-                                }
-                            },
-                            contentWindowInsets = WindowInsets(0, 0, 0, 0)
-                        ) { shellPadding ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(shellPadding)
-                                    .consumeWindowInsets(shellPadding)
-                            ) {
-                                if (activeTab != null && useNavRail) {
-                                    StudyNavigationRail(
-                                        selectedTab = activeTab,
-                                        pendingHomeworkCount = pendingHomeworkCount,
-                                        onSelectTab = { tab -> navigateTopLevelTab(navController, tab) },
-                                        onOpenMenu = { scope.launch { drawerState.open() } }
-                                    )
-                                }
+                    Scaffold(
+                        snackbarHost = { SnackbarHost(snackbarHostState) },
+                        containerColor = MaterialTheme.colorScheme.background,
+                        bottomBar = {
+                            if (activeTab != null && !useNavRail) {
+                                StudyBottomNavBar(
+                                    selectedTab = activeTab,
+                                    pendingHomeworkCount = pendingHomeworkCount,
+                                    onSelectTab = { tab -> navigateTopLevelTab(navController, tab) }
+                                )
+                            }
+                        },
+                        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+                    ) { shellPadding ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(shellPadding)
+                                .consumeWindowInsets(shellPadding)
+                        ) {
+                            if (activeTab != null && useNavRail) {
+                                StudyNavigationRail(
+                                    selectedTab = activeTab,
+                                    pendingHomeworkCount = pendingHomeworkCount,
+                                    onSelectTab = { tab -> navigateTopLevelTab(navController, tab) }
+                                )
+                            }
 
-                                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                                    NavHost(
-                                        navController = navController,
-                                        startDestination = StudyRoutes.HOME
-                                    ) {
-                                        composable(StudyRoutes.HOME) {
-                                            HomeScreen(
-                                                data = data,
-                                                profile = ps.profile,
-                                                onOpenSubject = { subId -> navController.navigate(StudyRoutes.subject(subId)) },
-                                                onOpenTimetable = { navigateTopLevelTab(navController, StudyNavTab.TIMETABLE) },
-                                                onOpenProgress = { navigateTopLevelTab(navController, StudyNavTab.PROGRESS) },
-                                                onOpenSettings = { navController.navigate(StudyRoutes.SETTINGS) },
-                                                onQuickAddHomework = { navController.navigate(StudyRoutes.homeworkEdit()) },
-                                                onQuickAddNote = { navController.navigate(StudyRoutes.noteEdit()) },
-                                                onAddCustomSubject = { name, color -> viewModel.addCustomSubject(name, color) },
-                                                onDismissTour = { viewModel.markTourCompleted() },
-                                                onOpenHomeworkAll = { navigateTopLevelTab(navController, StudyNavTab.HOMEWORK) },
-                                                onOpenDailyPractice = { subId -> navController.navigate(StudyRoutes.practice(subId)) },
-                                                onOpenAiAssistant = { navigateTopLevelTab(navController, StudyNavTab.AI_TUTOR) },
-                                                onOpenMenu = { scope.launch { drawerState.open() } }
-                                            )
-                                        }
+                            Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                                NavHost(
+                                    navController = navController,
+                                    startDestination = StudyRoutes.HOME
+                                ) {
+                                    composable(StudyRoutes.HOME) {
+                                        HomeScreen(
+                                            data = data,
+                                            profile = ps.profile,
+                                            onOpenSubject = { subId -> navController.navigate(StudyRoutes.subject(subId)) },
+                                            onOpenTimetable = { navigateTopLevelTab(navController, StudyNavTab.TIMETABLE) },
+                                            onOpenProgress = { navigateTopLevelTab(navController, StudyNavTab.PROGRESS) },
+                                            onOpenSettings = { navController.navigate(StudyRoutes.SETTINGS) },
+                                            onQuickAddHomework = { navController.navigate(StudyRoutes.homeworkEdit()) },
+                                            onQuickAddNote = { navController.navigate(StudyRoutes.noteEdit()) },
+                                            onAddCustomSubject = { name, color -> viewModel.addCustomSubject(name, color) },
+                                            onDismissTour = { viewModel.markTourCompleted() },
+                                            onOpenHomeworkAll = { navigateTopLevelTab(navController, StudyNavTab.HOMEWORK) },
+                                            onOpenDailyPractice = { subId -> navController.navigate(StudyRoutes.practice(subId)) },
+                                            onOpenAiAssistant = { navigateTopLevelTab(navController, StudyNavTab.AI_TUTOR) },
+                                            onOpenFocusTimer = {
+                                                viewModel.openFocusTimer(GENERAL_FOCUS_SUBJECT_ID, "General Study")
+                                                navController.navigate(StudyRoutes.focusTimer(GENERAL_FOCUS_SUBJECT_ID, "General Study"))
+                                            }
+                                        )
+                                    }
 
                                         composable(StudyRoutes.SUBJECT) { entry ->
                                             val subjectId = entry.arguments?.getString("subjectId").orEmpty()
@@ -373,7 +349,7 @@ fun StudyBuddyAppRoot() {
                                                 onEditHomework = { item -> navController.navigate(StudyRoutes.homeworkEdit(homeworkId = item.id)) },
                                                 onToggleDone = { item -> viewModel.toggleHomeworkDone(item) },
                                                 onDeleteHomework = { item -> viewModel.deleteHomework(item) },
-                                                onOpenMenu = if (subjectId == null) ({ scope.launch { drawerState.open() } }) else null
+                                                showBack = subjectId != null
                                             )
                                         }
 
@@ -414,19 +390,18 @@ fun StudyBuddyAppRoot() {
 
                                         composable(StudyRoutes.PRACTICE) { entry ->
                                             val subjectId = entry.arguments?.getString("subjectId").orEmpty()
-                                            val daily = remember(subjectId) { viewModel.buildDailyPracticeQuestions(subjectId) }
                                             PracticeScreen(
                                                 subjectId = subjectId,
                                                 data = data,
-                                                chapters = remember(subjectId) { viewModel.chaptersForSubject(subjectId) },
-                                                dailyQuestions = daily,
+                                                chaptersForSubject = { subId -> viewModel.chaptersForSubject(subId) },
+                                                buildDailyQuestions = { subId -> viewModel.buildDailyPracticeQuestions(subId) },
                                                 isBusy = isBusy,
                                                 onBack = { navController.popBackStack() },
-                                                onSaveSession = { sessionId, qIds, answers, correct, total, selfScore, onSaved ->
-                                                    viewModel.savePracticeSession(sessionId, subjectId, qIds, answers, correct, total, selfScore, onSaved)
+                                                onSaveSession = { sessionId, targetSubId, qIds, answers, correct, total, selfScore, onSaved ->
+                                                    viewModel.savePracticeSession(sessionId, targetSubId, qIds, answers, correct, total, selfScore, onSaved)
                                                 },
-                                                onSaveCustomQuestion = { chId, qType, prompt, opts, corrId, accepted, modelAns, onSaved ->
-                                                    viewModel.saveCustomQuestion(subjectId, chId, qType, prompt, opts, corrId, accepted, modelAns, onSaved)
+                                                onSaveCustomQuestion = { targetSubId, chId, qType, prompt, opts, corrId, accepted, modelAns, onSaved ->
+                                                    viewModel.saveCustomQuestion(targetSubId, chId, qType, prompt, opts, corrId, accepted, modelAns, onSaved)
                                                 },
                                                 onDeleteCustomQuestion = { qId -> viewModel.deleteCustomQuestion(qId) }
                                             )
@@ -468,7 +443,7 @@ fun StudyBuddyAppRoot() {
                                                 onCreateNote = { defSub -> navController.navigate(StudyRoutes.noteEdit(subjectId = defSub)) },
                                                 onEditNote = { note -> navController.navigate(StudyRoutes.noteEdit(noteId = note.id)) },
                                                 onDeleteNote = { note -> viewModel.deleteNote(note) },
-                                                onOpenMenu = if (subjectId == null) ({ scope.launch { drawerState.open() } }) else null
+                                                showBack = subjectId != null
                                             )
                                         }
 
@@ -507,7 +482,7 @@ fun StudyBuddyAppRoot() {
                                                     viewModel.saveTimetableEntry(existing, day, period, start, end, subId, room, onSaved)
                                                 },
                                                 onDeleteEntry = { entryId -> viewModel.deleteTimetableEntry(entryId) },
-                                                onOpenMenu = { scope.launch { drawerState.open() } }
+                                                showBack = true
                                             )
                                         }
 
@@ -515,15 +490,27 @@ fun StudyBuddyAppRoot() {
                                             ProgressScreen(
                                                 data = data,
                                                 onBack = { navController.popBackStack() },
-                                                onOpenMenu = { scope.launch { drawerState.open() } }
+                                                showBack = false
                                             )
                                         }
 
                                         composable(StudyRoutes.FOCUS_TIMER) {
                                             FocusTimerScreen(
                                                 state = focusState,
+                                                subjects = data.subjects,
+                                                pendingHomework = data.homework,
+                                                focusSessions = data.focusSessions,
                                                 onBack = { navController.popBackStack() },
+                                                onSelectSubject = { subId, subName -> viewModel.selectFocusSubject(subId, subName) },
+                                                onSelectMode = { mode -> viewModel.selectFocusMode(mode) },
                                                 onSelectMinutes = { viewModel.setFocusDurationMinutes(it) },
+                                                onAdjustMinutes = { viewModel.adjustFocusMinutes(it) },
+                                                onGoalChange = { viewModel.setFocusGoal(it) },
+                                                onToggleKeepScreenOn = { viewModel.toggleKeepScreenOn() },
+                                                onToggleAlert = { viewModel.toggleFocusAlert() },
+                                                onToggleAutoBreakPrompt = { viewModel.toggleAutoBreakPrompt() },
+                                                onStartBreak = { viewModel.startRecommendedBreak() },
+                                                onStartNextRound = { viewModel.startNextFocusRound() },
                                                 onStartOrResume = { viewModel.startOrResumeFocusTimer() },
                                                 onPause = { viewModel.pauseFocusTimer() },
                                                 onReset = { viewModel.resetFocusTimer() }
@@ -574,12 +561,22 @@ fun StudyBuddyAppRoot() {
                                                 responseState = aiResponse,
                                                 preferredLanguage = aiLang,
                                                 isLiveCloudBackend = aiViewModel.isLiveCloudBackend,
+                                                showBack = initialSubjectId != null,
                                                 onBack = { navController.popBackStack() },
-                                                onOpenMenu = if (initialSubjectId == null) ({ scope.launch { drawerState.open() } }) else null,
                                                 onSendMessage = { aiViewModel.sendMessage(it) },
                                                 onStopStreaming = { aiViewModel.stopStreaming() },
                                                 onStartNewChat = { aiViewModel.startNewChat(initialSubjectId) },
                                                 onSelectSession = { aiViewModel.selectSession(it) },
+                                                onToggleSaveSession = { aiViewModel.toggleSaveSession(it) },
+                                                onSaveAndRenameSession = { id, title, markSaved ->
+                                                    aiViewModel.saveAndRenameSession(id, title, markSaved)
+                                                },
+                                                onSaveReplyToNotes = { content, title ->
+                                                    aiViewModel.saveReplyToNotes(content, title)
+                                                },
+                                                onSaveFullChatToNotes = { id ->
+                                                    aiViewModel.saveFullChatToNotes(id)
+                                                },
                                                 onDeleteSession = { aiViewModel.deleteSession(it) },
                                                 onSelectLanguage = { aiViewModel.setPreferredLanguage(it) },
                                                 onSelectSubjectContext = { aiViewModel.setActiveSubject(it) },
@@ -596,4 +593,3 @@ fun StudyBuddyAppRoot() {
             }
         }
     }
-}

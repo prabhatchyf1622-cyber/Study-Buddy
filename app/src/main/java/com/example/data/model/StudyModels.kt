@@ -37,7 +37,7 @@ data class UserProfile(
     val id: String = "main",
     val classLevel: Long = 9L,
     val selectedSubjectIds: List<String> = emptyList(),
-    val themeMode: String = ThemePreference.SYSTEM.key,
+    val themeMode: String = ThemePreference.LIGHT.key,
     val reminderEveningTime: String = "19:00",
     val reminderMorningTime: String = "07:00",
     val tourCompleted: Boolean = false,
@@ -178,4 +178,17 @@ data class EarnedBadge(
     @PrimaryKey
     val badgeId: String = "",
     val earnedAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "focus_sessions")
+data class FocusSessionRecord(
+    @PrimaryKey
+    val id: String = "",
+    val subjectId: String = "general",
+    val subjectName: String = "General Study",
+    val modeKey: String = "pomodoro",
+    val durationMinutes: Int = 25,
+    val goalText: String = "",
+    val completedDate: String = "",
+    val completedAtMillis: Long = System.currentTimeMillis()
 )

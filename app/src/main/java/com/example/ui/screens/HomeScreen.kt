@@ -32,9 +32,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -70,9 +70,15 @@ import com.example.data.model.StudentSubject
 import com.example.data.model.UserProfile
 import com.example.domain.StudyDate
 import com.example.domain.StudyLogic
+import com.example.ui.ALL_SUBJECTS_PRACTICE_ID
 import com.example.ui.StudyDashboardData
 import com.example.ui.components.iconForSubject
+import com.example.ui.components.studyDividerBorder
+import com.example.ui.components.studyFilterChipColors
+import com.example.ui.components.studyInputFieldColors
+import com.example.ui.components.studySecondaryOutlinedButtonColors
 import com.example.ui.components.subjectContainerColor
+import com.example.ui.theme.studyColors
 import com.example.ui.theme.subjectPaletteForKey
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,7 +97,7 @@ fun HomeScreen(
     onOpenHomeworkAll: () -> Unit,
     onOpenDailyPractice: (subjectId: String) -> Unit,
     onOpenAiAssistant: () -> Unit = {},
-    onOpenMenu: () -> Unit = {}
+    onOpenFocusTimer: () -> Unit = {}
 ) {
     var showQuickAddSheet by remember { mutableStateOf(false) }
     var showAddSubjectDialog by remember { mutableStateOf(false) }
@@ -99,6 +105,10 @@ fun HomeScreen(
     val hwGroups = remember(data.homework) { StudyLogic.groupHomework(data.homework) }
     val pendingDueCount = hwGroups.overdue.size + hwGroups.dueToday.size
     val today = remember { StudyDate.today() }
+    val todayIso = remember(today) { today.toIsoString() }
+    val todayFocusMinutes = remember(data.focusSessions, todayIso) {
+        data.focusSessions.filter { it.completedDate == todayIso }.sumOf { it.durationMinutes }
+    }
     val nextExam = remember(data.exams, today) {
         data.exams
             .filter {
@@ -107,21 +117,10 @@ fun HomeScreen(
             }
             .minByOrNull { it.examDate }
     }
-    val practiceDefaultSubject = data.subjects.firstOrNull {
-        it.subjectId.startsWith("maths") || it.subjectId.startsWith("science")
-    } ?: data.subjects.firstOrNull()
 
     Scaffold(
         topBar = {
             TopAppBar(
-                navigationIcon = {
-                    IconButton(
-                        onClick = onOpenMenu,
-                        modifier = Modifier.testTag("home_menu_button")
-                    ) {
-                        Icon(Icons.Default.Menu, contentDescription = "Open navigation menu")
-                    }
-                },
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -235,7 +234,7 @@ fun HomeScreen(
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                        border = studyDividerBorder(),
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Column(
@@ -294,7 +293,9 @@ fun HomeScreen(
                                         .clip(RoundedCornerShape(14.dp))
                                         .clickable(onClick = onOpenHomeworkAll)
                                         .testTag("today_homework_tile"),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                                    color = MaterialTheme.studyColors.inputFieldContainer,
+                                    border = studyDividerBorder(),
+                                    shape = RoundedCornerShape(14.dp)
                                 ) {
                                     Column(modifier = Modifier.padding(12.dp)) {
                                         Icon(
@@ -319,11 +320,15 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(14.dp))
-                                        .clickable(enabled = practiceDefaultSubject != null) {
-                                            practiceDefaultSubject?.let { onOpenDailyPractice(it.subjectId) }
+                                        .clickable(enabled = data.subjects.isNotEmpty()) {
+                                            val target = if (data.subjects.size > 1) ALL_SUBJECTS_PRACTICE_ID
+                                            else data.subjects.first().subjectId
+                                            onOpenDailyPractice(target)
                                         }
                                         .testTag("today_practice_tile"),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                                    color = MaterialTheme.studyColors.inputFieldContainer,
+                                    border = studyDividerBorder(),
+                                    shape = RoundedCornerShape(14.dp)
                                 ) {
                                     Column(modifier = Modifier.padding(12.dp)) {
                                         Icon(
@@ -337,11 +342,44 @@ fun HomeScreen(
                                             style = MaterialTheme.typography.titleMedium
                                         )
                                         Text(
-                                            text = practiceDefaultSubject?.displayName ?: "Practice",
+                                            text = if (data.subjects.size > 1) "All subjects · Quick recap"
+                                            else data.subjects.firstOrNull()?.displayName ?: "Practice",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
+                                }
+                            }
+
+                            if (data.subjects.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.studyColors.secondaryButtonContainer)
+                                        .clickable(onClick = onOpenFocusTimer)
+                                        .testTag("home_focus_timer_button")
+                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Timer,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.studyColors.secondaryButtonContent,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = if (todayFocusMinutes > 0) {
+                                            "Focus Timer · $todayFocusMinutes min studied today"
+                                        } else {
+                                            "Focus Timer · Pomodoro & study sprints"
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.studyColors.secondaryButtonContent,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
 
@@ -380,9 +418,9 @@ fun HomeScreen(
                             .testTag("home_ai_tutor_card")
                             .clickable(onClick = onOpenAiAssistant),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                            containerColor = MaterialTheme.studyColors.aiMessageContainer
                         ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                        border = studyDividerBorder(),
                         shape = RoundedCornerShape(18.dp)
                     ) {
                         Row(
@@ -449,9 +487,9 @@ fun HomeScreen(
                             .testTag("add_subject_shelf_card")
                             .clickable { showAddSubjectDialog = true },
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                            containerColor = MaterialTheme.colorScheme.surface
                         ),
-                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                        border = studyDividerBorder(),
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Column(
@@ -481,7 +519,10 @@ fun HomeScreen(
     }
 
     if (showQuickAddSheet) {
-        ModalBottomSheet(onDismissRequest = { showQuickAddSheet = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showQuickAddSheet = false },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -508,6 +549,8 @@ fun HomeScreen(
                         showQuickAddSheet = false
                         onQuickAddNote()
                     },
+                    colors = studySecondaryOutlinedButtonColors(),
+                    border = studyDividerBorder(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
@@ -632,6 +675,7 @@ private fun AddCustomSubjectDialog(
                     onValueChange = { name = it },
                     label = { Text("Subject name") },
                     singleLine = true,
+                    colors = studyInputFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text("Accent color", style = MaterialTheme.typography.labelLarge)
@@ -640,6 +684,7 @@ private fun AddCustomSubjectDialog(
                         FilterChip(
                             selected = colorKey == key,
                             onClick = { colorKey = key },
+                            colors = studyFilterChipColors(),
                             label = { Text(key.replaceFirstChar { it.uppercase() }) }
                         )
                     }

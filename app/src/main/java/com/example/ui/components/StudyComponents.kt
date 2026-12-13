@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,10 +22,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -38,11 +37,8 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.outlined.AssignmentTurnedIn
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -53,29 +49,31 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
@@ -101,9 +99,51 @@ import com.example.R
 import com.example.domain.StudyDate
 import com.example.files.LocalAttachmentStore
 import com.example.ui.theme.LocalStudyDarkTheme
+import com.example.ui.theme.studyColors
 import com.example.ui.theme.subjectPaletteForKey
 import kotlinx.coroutines.launch
 import java.io.File
+
+@Composable
+fun studyInputFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.studyColors.inputFieldContainer,
+    unfocusedContainerColor = MaterialTheme.studyColors.inputFieldContainer,
+    disabledContainerColor = MaterialTheme.studyColors.inputFieldContainer.copy(alpha = 0.7f),
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = MaterialTheme.studyColors.divider
+)
+
+@Composable
+fun studySearchBarColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.studyColors.searchBarContainer,
+    unfocusedContainerColor = MaterialTheme.studyColors.searchBarContainer,
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = MaterialTheme.studyColors.divider
+)
+
+@Composable
+fun studySecondaryButtonColors(): ButtonColors = ButtonDefaults.filledTonalButtonColors(
+    containerColor = MaterialTheme.studyColors.secondaryButtonContainer,
+    contentColor = MaterialTheme.studyColors.secondaryButtonContent
+)
+
+@Composable
+fun studySecondaryOutlinedButtonColors(): ButtonColors = ButtonDefaults.outlinedButtonColors(
+    containerColor = MaterialTheme.studyColors.secondaryButtonContainer,
+    contentColor = MaterialTheme.studyColors.secondaryButtonContent
+)
+
+@Composable
+fun studyDividerBorder(): BorderStroke = BorderStroke(1.dp, MaterialTheme.studyColors.divider)
+
+@Composable
+fun studyFilterChipColors(): SelectableChipColors = FilterChipDefaults.filterChipColors(
+    containerColor = MaterialTheme.colorScheme.surface,
+    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    selectedContainerColor = MaterialTheme.studyColors.selectedNavTab,
+    selectedLabelColor = MaterialTheme.colorScheme.primary,
+    selectedLeadingIconColor = MaterialTheme.colorScheme.primary
+)
 
 fun iconForSubject(subjectId: String, displayName: String): ImageVector {
     val key = (subjectId + " " + displayName).lowercase()
@@ -154,50 +194,53 @@ fun StudyBottomNavBar(
     onSelectTab: (StudyNavTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    NavigationBar(
-        modifier = modifier.testTag("bottom_navigation_bar"),
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 3.dp
-    ) {
-        StudyNavTab.bottomBarTabs.forEach { tab ->
-            val selected = tab == selectedTab
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onSelectTab(tab) },
-                modifier = Modifier.testTag(tab.testTag),
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                icon = {
-                    val icon = if (selected) tab.selectedIcon else tab.unselectedIcon
-                    if (tab == StudyNavTab.HOMEWORK && pendingHomeworkCount > 0) {
-                        BadgedBox(
-                            badge = {
-                                Badge {
-                                    Text(if (pendingHomeworkCount > 99) "99+" else pendingHomeworkCount.toString())
+    Column(modifier = modifier.fillMaxWidth()) {
+        HorizontalDivider(color = MaterialTheme.studyColors.divider, thickness = 1.dp)
+        NavigationBar(
+            modifier = Modifier.testTag("bottom_navigation_bar"),
+            containerColor = MaterialTheme.studyColors.navigationBarBackground,
+            tonalElevation = 0.dp
+        ) {
+            StudyNavTab.bottomBarTabs.forEach { tab ->
+                val selected = tab == selectedTab
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onSelectTab(tab) },
+                    modifier = Modifier.testTag(tab.testTag),
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.studyColors.selectedNavTab,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    icon = {
+                        val icon = if (selected) tab.selectedIcon else tab.unselectedIcon
+                        if (tab == StudyNavTab.HOMEWORK && pendingHomeworkCount > 0) {
+                            BadgedBox(
+                                badge = {
+                                    Badge {
+                                        Text(if (pendingHomeworkCount > 99) "99+" else pendingHomeworkCount.toString())
+                                    }
                                 }
+                            ) {
+                                Icon(icon, contentDescription = tab.label)
                             }
-                        ) {
+                        } else {
                             Icon(icon, contentDescription = tab.label)
                         }
-                    } else {
-                        Icon(icon, contentDescription = tab.label)
-                    }
-                },
-                label = {
-                    Text(
-                        text = tab.label,
-                        maxLines = 1,
-                        softWrap = false,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                },
-                alwaysShowLabel = true
-            )
+                    },
+                    label = {
+                        Text(
+                            text = tab.label,
+                            maxLines = 1,
+                            softWrap = false,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    },
+                    alwaysShowLabel = true
+                )
+            }
         }
     }
 }
@@ -207,157 +250,60 @@ fun StudyNavigationRail(
     selectedTab: StudyNavTab,
     pendingHomeworkCount: Int,
     onSelectTab: (StudyNavTab) -> Unit,
-    onOpenMenu: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    NavigationRail(
-        modifier = modifier.testTag("side_navigation_rail"),
-        containerColor = MaterialTheme.colorScheme.surface,
-        header = {
-            IconButton(
-                onClick = onOpenMenu,
-                modifier = Modifier.testTag("rail_menu_button")
-            ) {
-                Icon(Icons.Default.Menu, contentDescription = "Open navigation menu")
-            }
-        }
-    ) {
-        StudyNavTab.entries.forEach { tab ->
-            val selected = tab == selectedTab
-            NavigationRailItem(
-                selected = selected,
-                onClick = { onSelectTab(tab) },
-                modifier = Modifier.testTag(tab.testTag),
-                colors = NavigationRailItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                ),
-                icon = {
-                    val icon = if (selected) tab.selectedIcon else tab.unselectedIcon
-                    if (tab == StudyNavTab.HOMEWORK && pendingHomeworkCount > 0) {
-                        BadgedBox(
-                            badge = {
-                                Badge {
-                                    Text(if (pendingHomeworkCount > 99) "99+" else pendingHomeworkCount.toString())
-                                }
-                            }
-                        ) {
-                            Icon(icon, contentDescription = tab.label)
-                        }
-                    } else {
-                        Icon(icon, contentDescription = tab.label)
-                    }
-                },
-                label = {
-                    Text(
-                        text = tab.label,
-                        maxLines = 1,
-                        softWrap = false,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-            )
-        }
-    }
-}
-
-@Composable
-fun StudyDrawerContent(
-    classLevel: Long,
-    selectedTab: StudyNavTab?,
-    pendingHomeworkCount: Int,
-    hasSubjects: Boolean,
-    onSelectTab: (StudyNavTab) -> Unit,
-    onOpenFocusTimer: () -> Unit,
-    onOpenSettings: () -> Unit
-) {
-    ModalDrawerSheet(
-        modifier = Modifier
-            .widthIn(max = 300.dp)
-            .testTag("navigation_drawer_sheet")
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+    Row(modifier = modifier.fillMaxHeight()) {
+        NavigationRail(
+            modifier = Modifier.testTag("side_navigation_rail"),
+            containerColor = MaterialTheme.studyColors.sidebarBackground
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text("Study Buddy", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = "Class $classLevel · CBSE",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-            }
-            HorizontalDivider(modifier = Modifier.padding(bottom = 8.dp))
-
+            Spacer(Modifier.height(12.dp))
             StudyNavTab.entries.forEach { tab ->
                 val selected = tab == selectedTab
-                NavigationDrawerItem(
-                    label = {
-                        val text = when (tab) {
-                            StudyNavTab.HOME -> "Subject Shelves"
-                            StudyNavTab.HOMEWORK -> "All Homework"
-                            StudyNavTab.AI_TUTOR -> "AI Study Tutor"
-                            StudyNavTab.NOTES -> "All Notes"
-                            StudyNavTab.TIMETABLE -> "Weekly Timetable"
-                            StudyNavTab.PROGRESS -> "Progress & Streaks"
-                        }
-                        Text(text)
-                    },
+                NavigationRailItem(
                     selected = selected,
                     onClick = { onSelectTab(tab) },
+                    modifier = Modifier.testTag(tab.testTag),
+                    colors = NavigationRailItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.studyColors.selectedNavTab,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                     icon = {
-                        Icon(if (selected) tab.selectedIcon else tab.unselectedIcon, contentDescription = null)
+                        val icon = if (selected) tab.selectedIcon else tab.unselectedIcon
+                        if (tab == StudyNavTab.HOMEWORK && pendingHomeworkCount > 0) {
+                            BadgedBox(
+                                badge = {
+                                    Badge {
+                                        Text(if (pendingHomeworkCount > 99) "99+" else pendingHomeworkCount.toString())
+                                    }
+                                }
+                            ) {
+                                Icon(icon, contentDescription = tab.label)
+                            }
+                        } else {
+                            Icon(icon, contentDescription = tab.label)
+                        }
                     },
-                    badge = if (tab == StudyNavTab.HOMEWORK && pendingHomeworkCount > 0) {
-                        { Text("$pendingHomeworkCount due") }
-                    } else null,
-                    modifier = Modifier
-                        .padding(NavigationDrawerItemDefaults.ItemPadding)
-                        .testTag("drawer_${tab.testTag}")
+                    label = {
+                        Text(
+                            text = tab.label,
+                            maxLines = 1,
+                            softWrap = false,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
                 )
             }
-
-            if (hasSubjects) {
-                NavigationDrawerItem(
-                    label = { Text("Focus Timer") },
-                    selected = false,
-                    onClick = onOpenFocusTimer,
-                    icon = { Icon(Icons.Default.Timer, contentDescription = null) },
-                    modifier = Modifier
-                        .padding(NavigationDrawerItemDefaults.ItemPadding)
-                        .testTag("drawer_focus_timer")
-                )
-            }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-            NavigationDrawerItem(
-                label = { Text("Settings") },
-                selected = false,
-                onClick = onOpenSettings,
-                icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                modifier = Modifier
-                    .padding(NavigationDrawerItemDefaults.ItemPadding)
-                    .testTag("drawer_settings")
-            )
-            Spacer(Modifier.height(16.dp))
         }
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .fillMaxHeight()
+                .background(MaterialTheme.studyColors.divider)
+        )
     }
 }
 
@@ -367,34 +313,29 @@ fun StudyBackTopBar(
     title: String,
     onBack: () -> Unit,
     subtitle: String? = null,
-    onOpenMenu: (() -> Unit)? = null,
+    showBack: Boolean = true,
     actions: @Composable () -> Unit = {}
 ) {
     TopAppBar(
         title = {
             Column {
-                Text(text = title, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1
+                )
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
                     )
                 }
             }
         },
         navigationIcon = {
-            if (onOpenMenu != null) {
-                IconButton(
-                    onClick = onOpenMenu,
-                    modifier = Modifier.testTag("menu_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Menu,
-                        contentDescription = "Open navigation menu"
-                    )
-                }
-            } else {
+            if (showBack) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier.testTag("back_button")
@@ -425,7 +366,7 @@ fun EmptyStateCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+        border = studyDividerBorder()
     ) {
         Column(
             modifier = Modifier
@@ -462,7 +403,11 @@ fun EmptyStateCard(
             )
             if (actionLabel != null && onAction != null) {
                 Spacer(Modifier.height(16.dp))
-                OutlinedButton(onClick = onAction) {
+                OutlinedButton(
+                    onClick = onAction,
+                    colors = studySecondaryOutlinedButtonColors(),
+                    border = studyDividerBorder()
+                ) {
                     Text(actionLabel)
                 }
             }
@@ -587,6 +532,8 @@ fun LocalAttachmentsSection(
                     onClick = {
                         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
+                    colors = studySecondaryOutlinedButtonColors(),
+                    border = studyDividerBorder(),
                     modifier = Modifier.testTag("add_photo_button")
                 ) {
                     Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -604,7 +551,7 @@ fun LocalAttachmentsSection(
                         modifier = Modifier
                             .size(88.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+                            .border(1.dp, MaterialTheme.studyColors.divider, RoundedCornerShape(12.dp))
                             .clickable(enabled = file != null) { previewFile = file }
                     ) {
                         if (file != null) {

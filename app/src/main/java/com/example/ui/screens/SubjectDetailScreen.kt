@@ -51,6 +51,8 @@ import com.example.data.model.ChapterStatus
 import com.example.ui.StudyDashboardData
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.StudyBackTopBar
+import com.example.ui.components.studyDividerBorder
+import com.example.ui.components.studySecondaryButtonColors
 import com.example.ui.components.subjectContainerColor
 import com.example.ui.theme.subjectPaletteForKey
 
@@ -118,6 +120,7 @@ fun SubjectDetailScreen(
                     if (onOpenAiAssistant != null) {
                         FilledTonalButton(
                             onClick = onOpenAiAssistant,
+                            colors = studySecondaryButtonColors(),
                             modifier = Modifier
                                 .padding(end = 6.dp)
                                 .testTag("subject_ai_tutor_button")
@@ -129,6 +132,7 @@ fun SubjectDetailScreen(
                     }
                     FilledTonalButton(
                         onClick = { onOpenFocusTimer(subject.displayName) },
+                        colors = studySecondaryButtonColors(),
                         modifier = Modifier
                             .padding(end = 8.dp)
                             .testTag("subject_focus_timer_button")
@@ -277,7 +281,7 @@ private fun SubjectModuleTile(
             .height(118.dp)
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+        border = studyDividerBorder(),
         shape = RoundedCornerShape(18.dp)
     ) {
         Column(
@@ -322,7 +326,7 @@ private fun ChapterRowCard(
             .clickable(onClick = onToggle)
             .testTag("chapter_${chapter.chapterId}"),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+        border = studyDividerBorder(),
         shape = RoundedCornerShape(16.dp)
     ) {
         Row(

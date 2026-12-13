@@ -52,6 +52,11 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.BundledSubject
 import com.example.ui.components.iconForSubject
+import com.example.ui.components.studyDividerBorder
+import com.example.ui.components.studyFilterChipColors
+import com.example.ui.components.studyInputFieldColors
+import com.example.ui.components.studySecondaryOutlinedButtonColors
+import com.example.ui.theme.studyColors
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -139,13 +144,11 @@ fun SetupScreen(
                                 .testTag("setup_class_$cls")
                                 .clickable { selectedClass = cls },
                             colors = CardDefaults.cardColors(
-                                containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+                                containerColor = if (selected) MaterialTheme.studyColors.selectedNavTab
                                 else MaterialTheme.colorScheme.surface
                             ),
-                            border = BorderStroke(
-                                width = if (selected) 2.dp else 1.dp,
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                            )
+                            border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                            else studyDividerBorder()
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
@@ -182,6 +185,7 @@ fun SetupScreen(
                                 else selectedIds.add(subject.subjectId)
                                 validationError = null
                             },
+                            colors = studyFilterChipColors(),
                             label = { Text(subject.subjectName) },
                             leadingIcon = {
                                 Icon(
@@ -197,6 +201,7 @@ fun SetupScreen(
                         FilterChip(
                             selected = true,
                             onClick = { customNames.remove(name) },
+                            colors = studyFilterChipColors(),
                             label = { Text("$name (Custom)") },
                             leadingIcon = {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -218,6 +223,7 @@ fun SetupScreen(
                         },
                         label = { Text("Add another subject (optional)") },
                         singleLine = true,
+                        colors = studyInputFieldColors(),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("setup_custom_subject_input")
@@ -236,6 +242,8 @@ fun SetupScreen(
                                 }
                             }
                         },
+                        colors = studySecondaryOutlinedButtonColors(),
+                        border = studyDividerBorder(),
                         modifier = Modifier.height(54.dp)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = "Add custom subject")

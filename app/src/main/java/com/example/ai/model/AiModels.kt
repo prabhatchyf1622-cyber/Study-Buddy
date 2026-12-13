@@ -102,6 +102,11 @@ data class AiChatSessionEntity(
     val lastIntentKey: String? = null,
     val pendingClarificationTopic: String? = null,
     val preferredLanguageCode: String = AssistantLanguage.AUTO.code,
+    val isSaved: Boolean = false,
+    val hasCustomTitle: Boolean = false,
+    val lastMessagePreview: String = "",
+    val messageCount: Int = 0,
+    val savedAtMillis: Long? = null,
     val createdAtMillis: Long = System.currentTimeMillis(),
     val updatedAtMillis: Long = System.currentTimeMillis()
 ) {

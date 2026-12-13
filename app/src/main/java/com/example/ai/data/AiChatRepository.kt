@@ -173,14 +173,19 @@ class AiChatRepository(
 
         val currentSession = dao.getSessionById(chatSessionId, verified.studentId)
         if (currentSession != null) {
-            val updatedTitle = if (currentSession.title == "New Study Chat" || currentSession.title.endsWith("Study Chat")) {
+            val updatedTitle = if (!currentSession.hasCustomTitle &&
+                (currentSession.title == "New Study Chat" || currentSession.title.endsWith("Study Chat"))
+            ) {
                 clean.take(42) + if (clean.length > 42) "…" else ""
             } else {
                 currentSession.title
             }
+            val preview = clean.replace("\n", " ").trim().take(90)
             dao.updateSession(
                 currentSession.copy(
                     title = updatedTitle,
+                    lastMessagePreview = preview,
+                    messageCount = currentSession.messageCount + 1,
                     updatedAtMillis = now
                 )
             )
@@ -217,7 +222,76 @@ class AiChatRepository(
             createdAtMillis = now
         )
         dao.upsertMessage(msg)
+
+        val currentSession = dao.getSessionById(chatSessionId, verified.studentId)
+        if (currentSession != null) {
+            val cleanedPreview = content
+                .lineSequence()
+                .map { it.trim() }
+                .firstOrNull { it.isNotBlank() && !it.startsWith("[Sample") && !it.startsWith("[सैंपल") }
+                .orEmpty()
+                .ifBlank { content.replace("\n", " ").trim() }
+                .take(90)
+            dao.updateSession(
+                currentSession.copy(
+                    lastMessagePreview = cleanedPreview,
+                    messageCount = currentSession.messageCount + 1,
+                    updatedAtMillis = now
+                )
+            )
+        }
         return msg
+    }
+
+    suspend fun setSessionSaved(
+        session: StudentSessionToken,
+        studentId: String,
+        chatSessionId: String,
+        saved: Boolean,
+        customTitle: String? = null
+    ): AiChatSessionEntity? {
+        val verified = guard.requireAuthorized(session, studentId)
+        val existing = dao.getSessionById(chatSessionId, verified.studentId) ?: return null
+        val cleanTitle = customTitle?.takeIf { it.isNotBlank() }?.let {
+            guard.sanitizeTextInput(it, maxLength = 80, fieldName = "chatTitle")
+        }
+        val now = System.currentTimeMillis()
+        val updated = existing.copy(
+            title = cleanTitle ?: existing.title,
+            hasCustomTitle = if (cleanTitle != null) true else existing.hasCustomTitle,
+            isSaved = saved,
+            savedAtMillis = if (saved) (existing.savedAtMillis ?: now) else null,
+            updatedAtMillis = now
+        )
+        dao.updateSession(updated)
+        return updated
+    }
+
+    suspend fun renameSession(
+        session: StudentSessionToken,
+        studentId: String,
+        chatSessionId: String,
+        newTitle: String
+    ): AiChatSessionEntity? {
+        val verified = guard.requireAuthorized(session, studentId)
+        val cleanTitle = guard.sanitizeTextInput(newTitle, maxLength = 80, fieldName = "chatTitle")
+        val existing = dao.getSessionById(chatSessionId, verified.studentId) ?: return null
+        val updated = existing.copy(
+            title = cleanTitle,
+            hasCustomTitle = true,
+            updatedAtMillis = System.currentTimeMillis()
+        )
+        dao.updateSession(updated)
+        return updated
+    }
+
+    suspend fun getMessagesForExport(
+        session: StudentSessionToken,
+        studentId: String,
+        chatSessionId: String
+    ): List<AiChatMessageEntity> {
+        val verified = guard.requireAuthorized(session, studentId)
+        return dao.getMessagesOnce(chatSessionId, verified.studentId)
     }
 
     suspend fun clearAllForStudent(

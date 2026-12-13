@@ -79,6 +79,10 @@ import com.example.ui.StudyDashboardData
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.StudyBackTopBar
 import com.example.ui.components.StudyDatePickerDialog
+import com.example.ui.components.studyDividerBorder
+import com.example.ui.components.studyInputFieldColors
+import com.example.ui.components.studySecondaryOutlinedButtonColors
+import com.example.ui.theme.studyColors
 import kotlinx.coroutines.delay
 import java.util.UUID
 
@@ -131,6 +135,8 @@ fun TestsScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showAddExam = true },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.testTag("add_exam_fab")
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add exam")
@@ -201,7 +207,7 @@ fun TestsScreen(
                     items(subjectExams, key = { it.id }) { exam ->
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                            border = studyDividerBorder()
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
@@ -229,10 +235,18 @@ fun TestsScreen(
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(onClick = { revisionPlanExam = exam }) {
+                                    OutlinedButton(
+                                        onClick = { revisionPlanExam = exam },
+                                        colors = studySecondaryOutlinedButtonColors(),
+                                        border = studyDividerBorder()
+                                    ) {
                                         Text("Revision Plan")
                                     }
-                                    OutlinedButton(onClick = { marksTargetExam = exam }) {
+                                    OutlinedButton(
+                                        onClick = { marksTargetExam = exam },
+                                        colors = studySecondaryOutlinedButtonColors(),
+                                        border = studyDividerBorder()
+                                    ) {
                                         Text(if (exam.score == null) "Record Marks" else "Update Marks")
                                     }
                                 }
@@ -248,7 +262,7 @@ fun TestsScreen(
                     items(subjectMocks.take(5), key = { it.id }) { attempt ->
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                            border = studyDividerBorder()
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -426,7 +440,10 @@ private fun MockTestRunnerScreen(
                     progress = { (currentIndex + 1).toFloat() / questions.size.toFloat() },
                     modifier = Modifier.fillMaxWidth()
                 )
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = studyDividerBorder()
+                ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(q.prompt, style = MaterialTheme.typography.titleLarge)
                         if (q.type == QuestionType.MCQ) {
@@ -449,13 +466,19 @@ private fun MockTestRunnerScreen(
                                 value = shortResponses[q.id].orEmpty(),
                                 onValueChange = { shortResponses[q.id] = it },
                                 label = { Text("Your answer") },
+                                colors = studyInputFieldColors(),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    OutlinedButton(onClick = { if (currentIndex > 0) currentIndex-- }, enabled = currentIndex > 0) {
+                    OutlinedButton(
+                        onClick = { if (currentIndex > 0) currentIndex-- },
+                        enabled = currentIndex > 0,
+                        colors = studySecondaryOutlinedButtonColors(),
+                        border = studyDividerBorder()
+                    ) {
                         Text("Previous")
                     }
                     if (currentIndex < questions.lastIndex) {
@@ -494,9 +517,15 @@ private fun AddExamDialog(
                     onValueChange = { title = it; error = null },
                     label = { Text("Exam title *") },
                     singleLine = true,
+                    colors = studyInputFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { showDatePicker = true },
+                    colors = studySecondaryOutlinedButtonColors(),
+                    border = studyDividerBorder(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Exam Date: ${StudyDate.parse(examDate)?.toDisplayString() ?: examDate}")
@@ -571,14 +600,16 @@ private fun RecordMarksDialog(
                     onValueChange = { scoreText = it; error = null },
                     label = { Text("Marks scored") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true
+                    singleLine = true,
+                    colors = studyInputFieldColors()
                 )
                 OutlinedTextField(
                     value = maxText,
                     onValueChange = { maxText = it; error = null },
                     label = { Text("Maximum marks") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true
+                    singleLine = true,
+                    colors = studyInputFieldColors()
                 )
                 if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
             }
@@ -605,7 +636,7 @@ private fun RecordMarksDialog(
 fun ProgressScreen(
     data: StudyDashboardData,
     onBack: () -> Unit,
-    onOpenMenu: (() -> Unit)? = null
+    showBack: Boolean = false
 ) {
     val earnedIds = remember(data.badges) { data.badges.map { it.badgeId }.toSet() }
     val scoredExams = remember(data.exams) {
@@ -615,7 +646,7 @@ fun ProgressScreen(
     val hwGroups = remember(data.homework) { StudyLogic.groupHomework(data.homework) }
 
     Scaffold(
-        topBar = { StudyBackTopBar(title = "Progress", onBack = onBack, onOpenMenu = onOpenMenu) },
+        topBar = { StudyBackTopBar(title = "Progress", onBack = onBack, showBack = showBack) },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Box(
@@ -676,10 +707,10 @@ fun ProgressScreen(
                         )
                     } else {
                         val lineColor = MaterialTheme.colorScheme.primary
-                        val trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        val trackColor = MaterialTheme.studyColors.divider
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                            border = studyDividerBorder()
                         ) {
                             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Canvas(
@@ -733,7 +764,7 @@ fun ProgressScreen(
                 item {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+                        border = studyDividerBorder()
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (hwCompletion == null) {

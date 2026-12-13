@@ -183,4 +183,32 @@ class StudyLogicTest {
         assertFalse(StudyLogic.hasTimetableOverlap(existing, 2, "08:30", "09:15"))
         assertFalse(StudyLogic.hasTimetableOverlap(existing, 1, "08:30", "09:15", excludeId = "t1"))
     }
+
+    @Test
+    fun `selectBalancedDailyQuestions mixes questions across all active subjects`() {
+        val samplePool = listOf("maths_9", "science_9", "english_9", "social_9", "hindi_9").flatMap { subId ->
+            (1..3).map { idx ->
+                BundledQuestion(
+                    id = "${subId}_$idx",
+                    classLevel = 9,
+                    subjectId = subId,
+                    chapterId = "${subId}_ch1",
+                    type = QuestionType.MCQ,
+                    difficulty = "easy",
+                    prompt = "Sample $subId $idx",
+                    reviewStatus = "approved"
+                )
+            }
+        }
+        val selected = StudyLogic.selectBalancedDailyQuestions(
+            approvedQuestions = samplePool,
+            customQuestions = emptyList(),
+            subjectOrder = listOf("maths_9", "science_9", "english_9", "social_9", "hindi_9"),
+            recentlyAnsweredIds = emptySet(),
+            seedDate = StudyDate(2026, 12, 13),
+            targetCount = 5
+        )
+        assertEquals(5, selected.size)
+        assertEquals(5, selected.map { it.subjectId }.distinct().size)
+    }
 }
