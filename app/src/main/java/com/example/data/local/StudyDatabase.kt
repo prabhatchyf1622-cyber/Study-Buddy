@@ -10,6 +10,10 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.ai.model.AiChatMessageEntity
+import com.example.ai.model.AiChatSessionEntity
 import com.example.data.model.ChapterProgressRecord
 import com.example.data.model.CustomQuestion
 import com.example.data.model.EarnedBadge
@@ -261,6 +265,43 @@ interface StudyDao {
     suspend fun clearBadges()
 }
 
+@Dao
+interface AiChatDao {
+
+    @Query("SELECT * FROM ai_chat_sessions WHERE studentId = :studentId ORDER BY updatedAtMillis DESC")
+    fun observeSessions(studentId: String): Flow<List<AiChatSessionEntity>>
+
+    @Query("SELECT * FROM ai_chat_sessions WHERE id = :sessionId AND studentId = :studentId LIMIT 1")
+    suspend fun getSessionById(sessionId: String, studentId: String): AiChatSessionEntity?
+
+    @Query("SELECT * FROM ai_chat_sessions WHERE studentId = :studentId ORDER BY updatedAtMillis DESC LIMIT 1")
+    suspend fun getLatestSession(studentId: String): AiChatSessionEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertSession(session: AiChatSessionEntity)
+
+    @androidx.room.Update
+    suspend fun updateSession(session: AiChatSessionEntity)
+
+    @Query("DELETE FROM ai_chat_sessions WHERE id = :sessionId AND studentId = :studentId")
+    suspend fun deleteSession(sessionId: String, studentId: String)
+
+    @Query("SELECT * FROM ai_chat_messages WHERE sessionId = :sessionId AND studentId = :studentId ORDER BY createdAtMillis ASC")
+    fun observeMessages(sessionId: String, studentId: String): Flow<List<AiChatMessageEntity>>
+
+    @Query("SELECT * FROM ai_chat_messages WHERE sessionId = :sessionId AND studentId = :studentId ORDER BY createdAtMillis ASC")
+    suspend fun getMessagesOnce(sessionId: String, studentId: String): List<AiChatMessageEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertMessage(message: AiChatMessageEntity)
+
+    @Query("DELETE FROM ai_chat_messages WHERE studentId = :studentId")
+    suspend fun clearMessagesForStudent(studentId: String)
+
+    @Query("DELETE FROM ai_chat_sessions WHERE studentId = :studentId")
+    suspend fun clearSessionsForStudent(studentId: String)
+}
+
 @Database(
     entities = [
         UserProfile::class,
@@ -273,18 +314,69 @@ interface StudyDao {
         MockAttempt::class,
         StudyNote::class,
         ChapterProgressRecord::class,
-        EarnedBadge::class
+        EarnedBadge::class,
+        AiChatSessionEntity::class,
+        AiChatMessageEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(StudyTypeConverters::class)
 abstract class StudyDatabase : RoomDatabase() {
     abstract fun studyDao(): StudyDao
+    abstract fun aiChatDao(): AiChatDao
 
     companion object {
         @Volatile
         private var INSTANCE: StudyDatabase? = null
+
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `ai_chat_sessions` (
+                        `id` TEXT NOT NULL,
+                        `studentId` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `classLevel` INTEGER NOT NULL,
+                        `activeSubjectId` TEXT,
+                        `activeSubjectName` TEXT,
+                        `activeChapterId` TEXT,
+                        `activeChapterTitle` TEXT,
+                        `lastTopicSummary` TEXT,
+                        `lastIntentKey` TEXT,
+                        `pendingClarificationTopic` TEXT,
+                        `preferredLanguageCode` TEXT NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `ai_chat_messages` (
+                        `id` TEXT NOT NULL,
+                        `sessionId` TEXT NOT NULL,
+                        `studentId` TEXT NOT NULL,
+                        `role` TEXT NOT NULL,
+                        `content` TEXT NOT NULL,
+                        `languageCode` TEXT NOT NULL,
+                        `detectedIntentKey` TEXT NOT NULL,
+                        `verificationStatusKey` TEXT NOT NULL,
+                        `toolRecordsJson` TEXT NOT NULL,
+                        `clarificationOptions` TEXT NOT NULL,
+                        `isSamplePlaceholder` INTEGER NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`),
+                        FOREIGN KEY(`sessionId`) REFERENCES `ai_chat_sessions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_ai_chat_messages_sessionId` ON `ai_chat_messages` (`sessionId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_ai_chat_messages_studentId` ON `ai_chat_messages` (`studentId`)")
+            }
+        }
 
         fun getInstance(context: Context): StudyDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -292,7 +384,10 @@ abstract class StudyDatabase : RoomDatabase() {
                     context.applicationContext,
                     StudyDatabase::class.java,
                     "study_buddy.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

@@ -43,6 +43,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.ai.AiAssistantViewModel
+import com.example.ai.provider.PlaceholderAiAssistantProvider
 import com.example.data.content.ContentRepository
 import com.example.data.local.ProfileLoadState
 import com.example.data.local.StudyDatabase
@@ -55,6 +57,7 @@ import com.example.ui.components.StudyBottomNavBar
 import com.example.ui.components.StudyDrawerContent
 import com.example.ui.components.StudyNavTab
 import com.example.ui.components.StudyNavigationRail
+import com.example.ui.screens.AiAssistantScreen
 import com.example.ui.screens.FocusTimerScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.HomeworkEditorScreen
@@ -84,6 +87,7 @@ object StudyRoutes {
     const val PROGRESS = "progress"
     const val FOCUS_TIMER = "focus/{subjectId}/{subjectName}"
     const val SETTINGS = "settings"
+    const val AI_ASSISTANT = "ai_assistant?subjectId={subjectId}"
 
     fun subject(subjectId: String) = "subject/$subjectId"
     fun homeworkList(subjectId: String? = null) =
@@ -108,12 +112,15 @@ object StudyRoutes {
     }
     fun focusTimer(subjectId: String, subjectName: String): String =
         "focus/$subjectId/${java.net.URLEncoder.encode(subjectName, "UTF-8")}"
+    fun aiAssistant(subjectId: String? = null): String =
+        if (subjectId == null) "ai_assistant" else "ai_assistant?subjectId=$subjectId"
 }
 
 private fun navigateTopLevelTab(navController: NavHostController, tab: StudyNavTab) {
     val route = when (tab) {
         StudyNavTab.HOME -> StudyRoutes.HOME
         StudyNavTab.HOMEWORK -> StudyRoutes.homeworkList()
+        StudyNavTab.AI_TUTOR -> StudyRoutes.aiAssistant()
         StudyNavTab.NOTES -> StudyRoutes.notesList()
         StudyNavTab.TIMETABLE -> StudyRoutes.TIMETABLE
         StudyNavTab.PROGRESS -> StudyRoutes.PROGRESS
@@ -149,6 +156,22 @@ fun StudyBuddyAppRoot() {
                     contentRepository = ContentRepository(app),
                     attachmentStore = LocalAttachmentStore(app),
                     reminderScheduler = ReminderScheduler(app)
+                )
+            }
+        }
+    )
+
+    val aiViewModel: AiAssistantViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY])
+                val db = StudyDatabase.getInstance(app)
+                AiAssistantViewModel.create(
+                    db = db,
+                    studyRepository = StudyRepository(db),
+                    contentRepository = ContentRepository(app),
+                    reminderScheduler = ReminderScheduler(app),
+                    provider = PlaceholderAiAssistantProvider()
                 )
             }
         }
@@ -217,6 +240,7 @@ fun StudyBuddyAppRoot() {
                 val activeTab: StudyNavTab? = when (currentRoute) {
                     StudyRoutes.HOME -> StudyNavTab.HOME
                     StudyRoutes.HOMEWORK_LIST -> if (currentSubjectArg == null) StudyNavTab.HOMEWORK else null
+                    StudyRoutes.AI_ASSISTANT -> if (currentSubjectArg == null) StudyNavTab.AI_TUTOR else null
                     StudyRoutes.NOTES_LIST -> if (currentSubjectArg == null) StudyNavTab.NOTES else null
                     StudyRoutes.TIMETABLE -> StudyNavTab.TIMETABLE
                     StudyRoutes.PROGRESS -> StudyNavTab.PROGRESS
@@ -305,6 +329,7 @@ fun StudyBuddyAppRoot() {
                                                 onDismissTour = { viewModel.markTourCompleted() },
                                                 onOpenHomeworkAll = { navigateTopLevelTab(navController, StudyNavTab.HOMEWORK) },
                                                 onOpenDailyPractice = { subId -> navController.navigate(StudyRoutes.practice(subId)) },
+                                                onOpenAiAssistant = { navigateTopLevelTab(navController, StudyNavTab.AI_TUTOR) },
                                                 onOpenMenu = { scope.launch { drawerState.open() } }
                                             )
                                         }
@@ -324,6 +349,7 @@ fun StudyBuddyAppRoot() {
                                                     viewModel.openFocusTimer(subjectId, subName)
                                                     navController.navigate(StudyRoutes.focusTimer(subjectId, subName))
                                                 },
+                                                onOpenAiAssistant = { navController.navigate(StudyRoutes.aiAssistant(subjectId)) },
                                                 onCycleChapterStatus = { chId, current, exists ->
                                                     viewModel.cycleChapterStatus(subjectId, chId, current, exists)
                                                 }
@@ -518,6 +544,47 @@ fun StudyBuddyAppRoot() {
                                                         onFailure = { msg -> viewModel.showMessage(msg) }
                                                     )
                                                 }
+                                            )
+                                        }
+
+                                        composable(
+                                            route = StudyRoutes.AI_ASSISTANT,
+                                            arguments = listOf(navArgument("subjectId") {
+                                                type = NavType.StringType
+                                                nullable = true
+                                                defaultValue = null
+                                            })
+                                        ) { entry ->
+                                            val initialSubjectId = entry.arguments?.getString("subjectId")
+                                            LaunchedEffect(initialSubjectId) {
+                                                aiViewModel.ensureSessionInitialized(initialSubjectId)
+                                            }
+                                            val aiHeader by aiViewModel.headerState.collectAsStateWithLifecycle()
+                                            val aiSession by aiViewModel.activeSession.collectAsStateWithLifecycle()
+                                            val aiSessions by aiViewModel.sessions.collectAsStateWithLifecycle()
+                                            val aiMessages by aiViewModel.messages.collectAsStateWithLifecycle()
+                                            val aiResponse by aiViewModel.responseState.collectAsStateWithLifecycle()
+                                            val aiLang by aiViewModel.preferredLanguage.collectAsStateWithLifecycle()
+
+                                            AiAssistantScreen(
+                                                headerState = aiHeader,
+                                                activeSession = aiSession,
+                                                sessions = aiSessions,
+                                                messages = aiMessages,
+                                                responseState = aiResponse,
+                                                preferredLanguage = aiLang,
+                                                isLiveCloudBackend = aiViewModel.isLiveCloudBackend,
+                                                onBack = { navController.popBackStack() },
+                                                onOpenMenu = if (initialSubjectId == null) ({ scope.launch { drawerState.open() } }) else null,
+                                                onSendMessage = { aiViewModel.sendMessage(it) },
+                                                onStopStreaming = { aiViewModel.stopStreaming() },
+                                                onStartNewChat = { aiViewModel.startNewChat(initialSubjectId) },
+                                                onSelectSession = { aiViewModel.selectSession(it) },
+                                                onDeleteSession = { aiViewModel.deleteSession(it) },
+                                                onSelectLanguage = { aiViewModel.setPreferredLanguage(it) },
+                                                onSelectSubjectContext = { aiViewModel.setActiveSubject(it) },
+                                                onToggleLock = { aiViewModel.toggleSessionLock() },
+                                                onDismissError = { aiViewModel.dismissError() }
                                             )
                                         }
                                     }

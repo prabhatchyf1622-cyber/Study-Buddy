@@ -9,6 +9,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.example.ai.AiAssistantHeaderState
+import com.example.ai.model.AiChatMessageUi
+import com.example.ai.model.AiChatRole
+import com.example.ai.model.AiChatSessionEntity
+import com.example.ai.model.AiResponseState
+import com.example.ai.model.AssistantLanguage
+import com.example.ai.model.StudyIntent
+import com.example.ai.model.ToolExecutionRecord
+import com.example.ai.model.VerificationStatus
 import com.example.data.content.ContentRepository
 import com.example.data.local.ProfileLoadState
 import com.example.data.local.StudyDatabase
@@ -18,6 +27,7 @@ import com.example.ui.StudyDashboardData
 import com.example.ui.components.StudyBottomNavBar
 import com.example.ui.components.StudyDrawerContent
 import com.example.ui.components.StudyNavTab
+import com.example.ui.screens.AiAssistantScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SetupScreen
 import com.example.ui.theme.StudyBuddyTheme
@@ -217,12 +227,12 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("bottom_navigation_bar").assertIsDisplayed()
         composeTestRule.onNodeWithTag("nav_home").assertIsDisplayed()
         composeTestRule.onNodeWithTag("nav_homework").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("nav_ai_tutor").assertIsDisplayed()
         composeTestRule.onNodeWithTag("nav_notes").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("nav_timetable").assertIsDisplayed()
         composeTestRule.onNodeWithTag("nav_progress").assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag("nav_notes").performClick()
-        assertEquals(StudyNavTab.NOTES, selected)
+        composeTestRule.onNodeWithTag("nav_ai_tutor").performClick()
+        assertEquals(StudyNavTab.AI_TUTOR, selected)
     }
 
     @Test
@@ -249,6 +259,7 @@ class ExampleRobolectricTest {
             }
         }
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("home_ai_tutor_card").assertIsDisplayed()
         composeTestRule.onNodeWithTag("home_menu_button").assertIsDisplayed().performClick()
         assertTrue(menuOpened)
     }
@@ -274,12 +285,83 @@ class ExampleRobolectricTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Subject Shelves").assertIsDisplayed()
         composeTestRule.onNodeWithText("All Homework").assertIsDisplayed()
+        composeTestRule.onNodeWithText("AI Study Tutor").assertIsDisplayed()
         composeTestRule.onNodeWithText("All Notes").assertIsDisplayed()
         composeTestRule.onNodeWithText("Weekly Timetable").assertIsDisplayed()
         composeTestRule.onNodeWithText("Progress & Streaks").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("drawer_nav_ai_tutor").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("drawer_focus_timer").performScrollTo().assertIsDisplayed().performClick()
         composeTestRule.onNodeWithTag("drawer_settings").performScrollTo().assertIsDisplayed().performClick()
         assertTrue(openedFocus)
         assertTrue(openedSettings)
+    }
+
+    @Test
+    fun `ai assistant screen displays Firebase sample notice, messages, clarification chips, and lock toggle`() {
+        var sentText = ""
+        var lockToggled = false
+        val sampleMessages = listOf(
+            AiChatMessageUi(
+                id = "m1",
+                sessionId = "s1",
+                role = AiChatRole.USER,
+                content = "Explain chapter 2",
+                language = AssistantLanguage.ENGLISH,
+                detectedIntent = StudyIntent.GENERAL_STUDY,
+                verificationStatus = VerificationStatus.VERIFIED_STUDENT_DATA,
+                toolRecords = emptyList(),
+                clarificationOptions = emptyList(),
+                isSamplePlaceholder = false,
+                createdAtMillis = 1L
+            ),
+            AiChatMessageUi(
+                id = "m2",
+                sessionId = "s1",
+                role = AiChatRole.ASSISTANT,
+                content = "[Sample Mode] Which subject does chapter 2 refer to?",
+                language = AssistantLanguage.ENGLISH,
+                detectedIntent = StudyIntent.CLARIFICATION_NEEDED,
+                verificationStatus = VerificationStatus.SAMPLE_UNVERIFIED,
+                toolRecords = listOf(
+                    ToolExecutionRecord("search_educational_resources", "Searched CBSE Syllabus & Notes", true, "Found matches")
+                ),
+                clarificationOptions = listOf("Science", "Mathematics"),
+                isSamplePlaceholder = true,
+                createdAtMillis = 2L
+            )
+        )
+
+        composeTestRule.setContent {
+            StudyBuddyTheme {
+                AiAssistantScreen(
+                    headerState = AiAssistantHeaderState(classLevel = 10, isAuthorized = true, isLocked = false),
+                    activeSession = AiChatSessionEntity(id = "s1", studentId = "main", classLevel = 10),
+                    sessions = emptyList(),
+                    messages = sampleMessages,
+                    responseState = AiResponseState.Idle,
+                    preferredLanguage = AssistantLanguage.AUTO,
+                    isLiveCloudBackend = false,
+                    onBack = {},
+                    onSendMessage = { sentText = it },
+                    onStopStreaming = {},
+                    onStartNewChat = {},
+                    onSelectSession = {},
+                    onDeleteSession = {},
+                    onSelectLanguage = {},
+                    onSelectSubjectContext = {},
+                    onToggleLock = { lockToggled = true },
+                    onDismissError = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("ai_firebase_notice_banner").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Searched CBSE Syllabus & Notes").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Science").assertIsDisplayed().performClick()
+        assertEquals("Science", sentText)
+
+        composeTestRule.onNodeWithTag("ai_lock_toggle_button").performClick()
+        assertTrue(lockToggled)
     }
 }

@@ -29,6 +29,7 @@ sealed interface ProfileLoadState {
 class StudyRepository(private val db: StudyDatabase) {
 
     private val dao = db.studyDao()
+    private val aiChatDao = db.aiChatDao()
 
     fun observeProfile(): Flow<ProfileLoadState> =
         dao.observeProfile().map { profile ->
@@ -507,6 +508,8 @@ class StudyRepository(private val db: StudyDatabase) {
             dao.clearBadges()
             dao.clearSubjects()
             dao.clearProfile()
+            aiChatDao.clearMessagesForStudent("main")
+            aiChatDao.clearSessionsForStudent("main")
         }
     }
 

@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AssignmentTurnedIn
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Quiz
@@ -64,6 +65,7 @@ fun SubjectDetailScreen(
     onOpenTests: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenFocusTimer: (subjectName: String) -> Unit,
+    onOpenAiAssistant: (() -> Unit)? = null,
     onCycleChapterStatus: (chapterId: String, current: ChapterStatus, exists: Boolean) -> Unit
 ) {
     val subject = data.subjects.firstOrNull { it.subjectId == subjectId }
@@ -113,6 +115,18 @@ fun SubjectDetailScreen(
                 subtitle = if (subject.custom) "Custom Subject" else "CBSE Syllabus",
                 onBack = onBack,
                 actions = {
+                    if (onOpenAiAssistant != null) {
+                        FilledTonalButton(
+                            onClick = onOpenAiAssistant,
+                            modifier = Modifier
+                                .padding(end = 6.dp)
+                                .testTag("subject_ai_tutor_button")
+                        ) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("AI Tutor")
+                        }
+                    }
                     FilledTonalButton(
                         onClick = { onOpenFocusTimer(subject.displayName) },
                         modifier = Modifier

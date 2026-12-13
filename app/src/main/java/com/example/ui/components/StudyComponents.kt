@@ -8,7 +8,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.AssignmentTurnedIn
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Calculate
@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.outlined.AssignmentTurnedIn
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EditNote
@@ -65,10 +66,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -97,6 +100,7 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.domain.StudyDate
 import com.example.files.LocalAttachmentStore
+import com.example.ui.theme.LocalStudyDarkTheme
 import com.example.ui.theme.subjectPaletteForKey
 import kotlinx.coroutines.launch
 import java.io.File
@@ -116,7 +120,7 @@ fun iconForSubject(subjectId: String, displayName: String): ImageVector {
 @Composable
 fun subjectContainerColor(colorKey: String): Color {
     val palette = subjectPaletteForKey(colorKey)
-    return if (isSystemInDarkTheme()) palette.containerDark else palette.containerLight
+    return if (LocalStudyDarkTheme.current) palette.containerDark else palette.containerLight
 }
 
 enum class StudyNavTab(
@@ -127,9 +131,20 @@ enum class StudyNavTab(
 ) {
     HOME("Home", Icons.Filled.Home, Icons.Outlined.Home, "nav_home"),
     HOMEWORK("Homework", Icons.Filled.AssignmentTurnedIn, Icons.Outlined.AssignmentTurnedIn, "nav_homework"),
+    AI_TUTOR("AI Tutor", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome, "nav_ai_tutor"),
     NOTES("Notes", Icons.Filled.EditNote, Icons.Outlined.EditNote, "nav_notes"),
     TIMETABLE("Schedule", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth, "nav_timetable"),
-    PROGRESS("Progress", Icons.Filled.BarChart, Icons.Outlined.BarChart, "nav_progress")
+    PROGRESS("Progress", Icons.Filled.BarChart, Icons.Outlined.BarChart, "nav_progress");
+
+    companion object {
+        val bottomBarTabs: List<StudyNavTab> = listOf(
+            HOME,
+            HOMEWORK,
+            AI_TUTOR,
+            NOTES,
+            PROGRESS
+        )
+    }
 }
 
 @Composable
@@ -144,12 +159,19 @@ fun StudyBottomNavBar(
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 3.dp
     ) {
-        StudyNavTab.entries.forEach { tab ->
+        StudyNavTab.bottomBarTabs.forEach { tab ->
             val selected = tab == selectedTab
             NavigationBarItem(
                 selected = selected,
                 onClick = { onSelectTab(tab) },
                 modifier = Modifier.testTag(tab.testTag),
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
                 icon = {
                     val icon = if (selected) tab.selectedIcon else tab.unselectedIcon
                     if (tab == StudyNavTab.HOMEWORK && pendingHomeworkCount > 0) {
@@ -170,6 +192,7 @@ fun StudyBottomNavBar(
                     Text(
                         text = tab.label,
                         maxLines = 1,
+                        softWrap = false,
                         style = MaterialTheme.typography.labelSmall
                     )
                 },
@@ -205,6 +228,13 @@ fun StudyNavigationRail(
                 selected = selected,
                 onClick = { onSelectTab(tab) },
                 modifier = Modifier.testTag(tab.testTag),
+                colors = NavigationRailItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
                 icon = {
                     val icon = if (selected) tab.selectedIcon else tab.unselectedIcon
                     if (tab == StudyNavTab.HOMEWORK && pendingHomeworkCount > 0) {
@@ -225,6 +255,7 @@ fun StudyNavigationRail(
                     Text(
                         text = tab.label,
                         maxLines = 1,
+                        softWrap = false,
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
@@ -281,6 +312,7 @@ fun StudyDrawerContent(
                         val text = when (tab) {
                             StudyNavTab.HOME -> "Subject Shelves"
                             StudyNavTab.HOMEWORK -> "All Homework"
+                            StudyNavTab.AI_TUTOR -> "AI Study Tutor"
                             StudyNavTab.NOTES -> "All Notes"
                             StudyNavTab.TIMETABLE -> "Weekly Timetable"
                             StudyNavTab.PROGRESS -> "Progress & Streaks"

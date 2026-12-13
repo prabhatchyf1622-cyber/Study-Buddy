@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AssignmentTurnedIn
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
@@ -89,6 +90,7 @@ fun HomeScreen(
     onDismissTour: () -> Unit,
     onOpenHomeworkAll: () -> Unit,
     onOpenDailyPractice: (subjectId: String) -> Unit,
+    onOpenAiAssistant: () -> Unit = {},
     onOpenMenu: () -> Unit = {}
 ) {
     var showQuickAddSheet by remember { mutableStateOf(false) }
@@ -125,7 +127,14 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Study Buddy", style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            text = "Study Buddy",
+                            style = MaterialTheme.typography.headlineSmall,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = MaterialTheme.colorScheme.primaryContainer
@@ -134,7 +143,9 @@ fun HomeScreen(
                                 text = "Class ${profile.classLevel}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
                     }
@@ -145,12 +156,6 @@ fun HomeScreen(
                         modifier = Modifier.testTag("home_timetable_button")
                     ) {
                         Icon(Icons.Default.CalendarMonth, contentDescription = "Weekly timetable")
-                    }
-                    IconButton(
-                        onClick = onOpenProgress,
-                        modifier = Modifier.testTag("home_progress_button")
-                    ) {
-                        Icon(Icons.Default.BarChart, contentDescription = "Study progress")
                     }
                     IconButton(
                         onClick = onOpenSettings,
@@ -167,8 +172,8 @@ fun HomeScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showQuickAddSheet = true },
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.testTag("home_quick_add_fab")
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Quick add homework or note")
@@ -362,6 +367,55 @@ fun HomeScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // AI Study Tutor Card
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_ai_tutor_card")
+                            .clickable(onClick = onOpenAiAssistant),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "Ask AI Study Tutor",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    "Concepts, study plans, quizzes & reminders in English, हिंदी, or Hinglish",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
