@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Left open book page -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M29,34 C37,34 46,36 52,41 L52,74 C46,70 37,68 29,68 C27.3,68 26,66.7 26,65 L26,37 C26,35.3 27.3,34 29,34 Z" />
+    <!-- Right open book page -->
+    <path
+        android:fillColor="#E8ECFF"
+        android:pathData="M79,34 C71,34 62,36 56,41 L56,74 C62,70 71,68 79,68 C80.7,68 82,66.7 82,65 L82,37 C82,35.3 80.7,34 79,34 Z" />
+    <!-- Coral bookmark ribbon -->
+    <path
+        android:fillColor="#FF6B4A"
+        android:pathData="M64,31 L74,31 L74,56 L69,51 L64,56 Z" />
+    <!-- Subtle book spine lines -->
+    <path
+        android:fillColor="#3B4CCA"
+        android:pathData="M33,44 L47,46 L47,49 L33,47 Z" />
+    <path
+        android:fillColor="#3B4CCA"
+        android:pathData="M33,52 L47,54 L47,57 L33,55 Z" />
+</vector>

@@ -1,0 +1,165 @@
+{
+  "contentVersion": 1,
+  "academicYear": "2025-26",
+  "board": "CBSE",
+  "classes": [
+    {
+      "classLevel": 9,
+      "subjects": [
+        {
+          "subjectId": "maths_9",
+          "subjectName": "Mathematics",
+          "colorKey": "cobalt",
+          "iconKey": "calculate",
+          "chapters": [
+            { "chapterId": "m9_c1", "order": 1, "title": "Number Systems", "summary": "Irrational numbers, real number line, laws of exponents." },
+            { "chapterId": "m9_c2", "order": 2, "title": "Polynomials", "summary": "Degree, zeroes, remainder and factor concepts, algebraic identities." },
+            { "chapterId": "m9_c3", "order": 3, "title": "Coordinate Geometry", "summary": "Cartesian plane, quadrants, plotting ordered pairs." },
+            { "chapterId": "m9_c4", "order": 4, "title": "Linear Equations in Two Variables", "summary": "Standard form ax + by + c = 0 and solution pairs." },
+            { "chapterId": "m9_c5", "order": 5, "title": "Lines and Angles", "summary": "Parallel lines, transversals, angle sum property of triangles." },
+            { "chapterId": "m9_c6", "order": 6, "title": "Triangles", "summary": "Congruence criteria SAS, ASA, SSS, RHS and inequalities." },
+            { "chapterId": "m9_c7", "order": 7, "title": "Quadrilaterals", "summary": "Properties of parallelograms and midpoint theorem." },
+            { "chapterId": "m9_c8", "order": 8, "title": "Circles", "summary": "Chords, perpendicular from centre, cyclic quadrilaterals." },
+            { "chapterId": "m9_c9", "order": 9, "title": "Heron's Formula", "summary": "Area of a triangle using side lengths and semi-perimeter." },
+            { "chapterId": "m9_c10", "order": 10, "title": "Surface Areas and Volumes", "summary": "Right circular cones, spheres, and hemispheres." },
+            { "chapterId": "m9_c11", "order": 11, "title": "Statistics", "summary": "Bar graphs, histograms, and frequency polygons." }
+          ]
+        },
+        {
+          "subjectId": "science_9",
+          "subjectName": "Science",
+          "colorKey": "emerald",
+          "iconKey": "science",
+          "chapters": [
+            { "chapterId": "s9_c1", "order": 1, "title": "Matter in Our Surroundings", "summary": "States of matter, evaporation, and temperature scales." },
+            { "chapterId": "s9_c2", "order": 2, "title": "Is Matter Around Us Pure", "summary": "Mixtures, solutions, suspensions, and colloids." },
+            { "chapterId": "s9_c3", "order": 3, "title": "Atoms and Molecules", "summary": "Laws of chemical combination, atomic mass, mole basics." },
+            { "chapterId": "s9_c4", "order": 4, "title": "Structure of the Atom", "summary": "Subatomic particles, Bohr shells, valency, isotopes." },
+            { "chapterId": "s9_c5", "order": 5, "title": "The Fundamental Unit of Life", "summary": "Cell membrane, nucleus, organelles, osmosis." },
+            { "chapterId": "s9_c6", "order": 6, "title": "Tissues", "summary": "Plant meristematic/permanent tissues and animal tissues." },
+            { "chapterId": "s9_c7", "order": 7, "title": "Motion", "summary": "Distance, displacement, velocity, acceleration, graphs." },
+            { "chapterId": "s9_c8", "order": 8, "title": "Force and Laws of Motion", "summary": "Inertia, Newton's three laws, momentum conservation." },
+            { "chapterId": "s9_c9", "order": 9, "title": "Gravitation", "summary": "Universal law, free fall, mass vs weight, buoyancy." },
+            { "chapterId": "s9_c10", "order": 10, "title": "Work and Energy", "summary": "Work done, kinetic and potential energy, power." },
+            { "chapterId": "s9_c11", "order": 11, "title": "Sound", "summary": "Wave propagation, frequency, echo, ultrasound uses." }
+          ]
+        },
+        {
+          "subjectId": "english_9",
+          "subjectName": "English",
+          "colorKey": "coral",
+          "iconKey": "menu_book",
+          "chapters": [
+            { "chapterId": "e9_c1", "order": 1, "title": "Reading Comprehension", "summary": "Discursive and factual passage inference." },
+            { "chapterId": "e9_c2", "order": 2, "title": "Grammar & Editing", "summary": "Tenses, modals, determiners, reported speech." },
+            { "chapterId": "e9_c3", "order": 3, "title": "Descriptive & Diary Writing", "summary": "Structured paragraphs and personal diary entries." },
+            { "chapterId": "e9_c4", "order": 4, "title": "Prose & Poetry Themes", "summary": "Character analysis, poetic devices, and central themes." }
+          ]
+        },
+        {
+          "subjectId": "social_9",
+          "subjectName": "Social Science",
+          "colorKey": "amber",
+          "iconKey": "public",
+          "chapters": [
+            { "chapterId": "ss9_c1", "order": 1, "title": "The French Revolution", "summary": "Estates system, Declaration of Rights, republic." },
+            { "chapterId": "ss9_c2", "order": 2, "title": "India: Size and Location", "summary": "Latitudes, longitudes, standard meridian, neighbours." },
+            { "chapterId": "ss9_c3", "order": 3, "title": "Physical Features of India", "summary": "Himalayas, northern plains, peninsular plateau, coasts." },
+            { "chapterId": "ss9_c4", "order": 4, "title": "Constitutional Design", "summary": "Making of the Indian Constitution and preamble values." },
+            { "chapterId": "ss9_c5", "order": 5, "title": "People as Resource", "summary": "Human capital, education, health, and employment." }
+          ]
+        },
+        {
+          "subjectId": "hindi_9",
+          "subjectName": "Hindi",
+          "colorKey": "plum",
+          "iconKey": "translate",
+          "chapters": [
+            { "chapterId": "h9_c1", "order": 1, "title": "अपठित गद्यांश और पद्यांश", "summary": "Comprehension and inference skills." },
+            { "chapterId": "h9_c2", "order": 2, "title": "व्याकरण: उपसर्ग, प्रत्यय, समास", "summary": "Word formation, compounds, and sentence types." },
+            { "chapterId": "h9_c3", "order": 3, "title": "पत्र और अनुच्छेद लेखन", "summary": "Formal/informal letters and structured paragraphs." }
+          ]
+        }
+      ]
+    },
+    {
+      "classLevel": 10,
+      "subjects": [
+        {
+          "subjectId": "maths_10",
+          "subjectName": "Mathematics",
+          "colorKey": "cobalt",
+          "iconKey": "calculate",
+          "chapters": [
+            { "chapterId": "m10_c1", "order": 1, "title": "Real Numbers", "summary": "Fundamental theorem of arithmetic, HCF/LCM, irrationality proofs." },
+            { "chapterId": "m10_c2", "order": 2, "title": "Polynomials", "summary": "Geometrical zeroes and sum/product of roots." },
+            { "chapterId": "m10_c3", "order": 3, "title": "Pair of Linear Equations", "summary": "Consistency, substitution, and elimination methods." },
+            { "chapterId": "m10_c4", "order": 4, "title": "Quadratic Equations", "summary": "Factorisation, quadratic formula, and discriminant nature." },
+            { "chapterId": "m10_c5", "order": 5, "title": "Arithmetic Progressions", "summary": "nth term and sum of first n terms of an AP." },
+            { "chapterId": "m10_c6", "order": 6, "title": "Triangles", "summary": "Basic proportionality theorem and similarity criteria." },
+            { "chapterId": "m10_c7", "order": 7, "title": "Coordinate Geometry", "summary": "Distance formula and section formula." },
+            { "chapterId": "m10_c8", "order": 8, "title": "Introduction to Trigonometry", "summary": "Trigonometric ratios, standard angles, and identities." },
+            { "chapterId": "m10_c9", "order": 9, "title": "Circles", "summary": "Tangents to a circle and equal tangent lengths." },
+            { "chapterId": "m10_c10", "order": 10, "title": "Areas Related to Circles", "summary": "Area of sectors and segments of a circle." },
+            { "chapterId": "m10_c11", "order": 11, "title": "Surface Areas and Volumes", "summary": "Combinations of solids: cylinders, cones, spheres." },
+            { "chapterId": "m10_c12", "order": 12, "title": "Statistics & Probability", "summary": "Mean, median, mode of grouped data and basic probability." }
+          ]
+        },
+        {
+          "subjectId": "science_10",
+          "subjectName": "Science",
+          "colorKey": "emerald",
+          "iconKey": "science",
+          "chapters": [
+            { "chapterId": "s10_c1", "order": 1, "title": "Chemical Reactions and Equations", "summary": "Balancing equations, types of reactions, redox." },
+            { "chapterId": "s10_c2", "order": 2, "title": "Acids, Bases and Salts", "summary": "pH scale, neutralization, baking soda and plaster." },
+            { "chapterId": "s10_c3", "order": 3, "title": "Metals and Non-metals", "summary": "Reactivity series, ionic bonding, corrosion prevention." },
+            { "chapterId": "s10_c4", "order": 4, "title": "Carbon and its Compounds", "summary": "Covalent bonding, homologous series, functional groups." },
+            { "chapterId": "s10_c5", "order": 5, "title": "Life Processes", "summary": "Nutrition, respiration, transport, and excretion." },
+            { "chapterId": "s10_c6", "order": 6, "title": "Control and Coordination", "summary": "Neurons, reflex arc, plant tropisms, human hormones." },
+            { "chapterId": "s10_c7", "order": 7, "title": "Heredity", "summary": "Mendel's traits, dominant/recessive inheritance, sex determination." },
+            { "chapterId": "s10_c8", "order": 8, "title": "Light – Reflection and Refraction", "summary": "Mirror and lens formulas, magnification, refractive index." },
+            { "chapterId": "s10_c9", "order": 9, "title": "Electricity", "summary": "Ohm's law, series/parallel resistors, Joule heating, power." },
+            { "chapterId": "s10_c10", "order": 10, "title": "Magnetic Effects of Electric Current", "summary": "Magnetic field lines, Fleming's left-hand rule, domestic circuits." },
+            { "chapterId": "s10_c11", "order": 11, "title": "Our Environment", "summary": "Food chains, 10% energy law, ozone layer protection." }
+          ]
+        },
+        {
+          "subjectId": "english_10",
+          "subjectName": "English",
+          "colorKey": "coral",
+          "iconKey": "menu_book",
+          "chapters": [
+            { "chapterId": "e10_c1", "order": 1, "title": "Reading Comprehension", "summary": "Case-based and factual passage analysis." },
+            { "chapterId": "e10_c2", "order": 2, "title": "Formal Letters & Analytical Paragraphs", "summary": "Letter to editor, enquiry letters, data interpretation." },
+            { "chapterId": "e10_c3", "order": 3, "title": "Grammar Mastery", "summary": "Subject-verb concord, tenses, reported speech, modals." },
+            { "chapterId": "e10_c4", "order": 4, "title": "Literature Analysis", "summary": "Theme, tone, imagery, and character motivation." }
+          ]
+        },
+        {
+          "subjectId": "social_10",
+          "subjectName": "Social Science",
+          "colorKey": "amber",
+          "iconKey": "public",
+          "chapters": [
+            { "chapterId": "ss10_c1", "order": 1, "title": "Nationalism in Europe & India", "summary": "Nation-state rise, non-cooperation and civil disobedience." },
+            { "chapterId": "ss10_c2", "order": 2, "title": "Resources and Agriculture", "summary": "Soil types, cropping patterns, water conservation." },
+            { "chapterId": "ss10_c3", "order": 3, "title": "Power-Sharing & Federalism", "summary": "Vertical and horizontal power-sharing, decentralisation." },
+            { "chapterId": "ss10_c4", "order": 4, "title": "Sectors of the Indian Economy", "summary": "Primary, secondary, tertiary sectors, GDP, money & credit." }
+          ]
+        },
+        {
+          "subjectId": "hindi_10",
+          "subjectName": "Hindi",
+          "colorKey": "plum",
+          "iconKey": "translate",
+          "chapters": [
+            { "chapterId": "h10_c1", "order": 1, "title": "रचना के आधार पर वाक्य भेद", "summary": "Simple, compound, and complex sentence structures." },
+            { "chapterId": "h10_c2", "order": 2, "title": "वाच्य और पद परिचय", "summary": "Voice transformation and grammatical word parsing." },
+            { "chapterId": "h10_c3", "order": 3, "title": "औपचारिक लेखन और विज्ञापन", "summary": "Formal letters, emails, and concise notices." }
+          ]
+        }
+      ]
+    }
+  ]
+}

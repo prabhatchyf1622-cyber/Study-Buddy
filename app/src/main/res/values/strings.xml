@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Study Buddy</string>
+    <string name="notification_channel_homework">Homework Reminders</string>
+    <string name="setup_title">Set up your study shelf</string>
+    <string name="setup_subtitle">Choose your class and subjects. You can add custom subjects or switch from Class 9 to 10 anytime.</string>
+    <string name="quick_add">Quick Add</string>
+    <string name="add_subject">Add subject</string>
+    <string name="local_attachment_notice">Saved privately on this device.</string>
+    <string name="privacy_notice_body">Study Buddy stores your class, subjects, homework, practice sessions, exams, timetable, typed notes, and optional photos strictly on this device. There is no login or account required, no cloud upload, no ads, and no tracking.</string>
+</resources>

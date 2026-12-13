@@ -1,0 +1,6 @@
+{
+  "name": "Study Buddy",
+  "description": "Personal study companion for Class 9 and 10 CBSE students with homework tracking, daily practice questions, exam prep, mock tests, notes, timetable, and focus timer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

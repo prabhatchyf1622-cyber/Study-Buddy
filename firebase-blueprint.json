@@ -1,0 +1,237 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student preferences, class level, selected subjects, and reminder schedule.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "Firebase Auth UID of the owning student." },
+        "schemaVersion": { "type": "integer", "description": "Schema version integer." },
+        "classLevel": { "type": "integer", "enum": [9, 10], "description": "CBSE Class 9 or 10." },
+        "selectedSubjectIds": { "type": "array", "description": "List of selected subject IDs." },
+        "themeMode": { "type": "string", "enum": ["system", "light", "dark"] },
+        "reminderEveningTime": { "type": "string", "description": "Evening reminder time HH:mm." },
+        "reminderMorningTime": { "type": "string", "description": "Morning reminder time HH:mm." },
+        "tourCompleted": { "type": "boolean", "description": "Whether first-time layout tour was completed." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["ownerUid", "schemaVersion", "classLevel", "selectedSubjectIds", "themeMode", "reminderEveningTime", "reminderMorningTime", "tourCompleted", "createdAt", "updatedAt"]
+    },
+    "StudentSubject": {
+      "title": "StudentSubject",
+      "description": "A subject shelf belonging to the student.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "custom": { "type": "boolean" },
+        "colorKey": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "subjectId", "displayName", "custom", "colorKey", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "HomeworkItem": {
+      "title": "HomeworkItem",
+      "description": "Homework assignment tracked by the student.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "dueDate": { "type": "string", "description": "ISO YYYY-MM-DD local date." },
+        "done": { "type": "boolean" },
+        "reminderEnabled": { "type": "boolean" },
+        "chapterId": { "type": "string" },
+        "localAttachmentIds": { "type": "array", "description": "Device-local attachment UUIDs." },
+        "revision": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "subjectId", "title", "description", "dueDate", "done", "reminderEnabled", "revision", "createdAt", "updatedAt"]
+    },
+    "TimetableEntry": {
+      "title": "TimetableEntry",
+      "description": "Weekly timetable slot.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "dayOfWeek": { "type": "integer" },
+        "periodIndex": { "type": "integer" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "roomOrLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "dayOfWeek", "periodIndex", "startTime", "endTime", "subjectId", "createdAt", "updatedAt"]
+    },
+    "CustomQuestion": {
+      "title": "CustomQuestion",
+      "description": "Student-authored practice question.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "chapterId": { "type": "string" },
+        "questionType": { "type": "string", "enum": ["MCQ", "SHORT", "LONG"] },
+        "prompt": { "type": "string" },
+        "options": { "type": "array" },
+        "correctOptionId": { "type": "string" },
+        "acceptedAnswers": { "type": "array" },
+        "modelAnswer": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "subjectId", "chapterId", "questionType", "prompt", "createdAt", "updatedAt"]
+    },
+    "PracticeSession": {
+      "title": "PracticeSession",
+      "description": "Completed daily practice session.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "localPracticeDate": { "type": "string" },
+        "questionIds": { "type": "array" },
+        "answers": { "type": "array" },
+        "correctCount": { "type": "integer" },
+        "questionCount": { "type": "integer" },
+        "selfAssessmentScore": { "type": "integer" },
+        "sourceVersion": { "type": "integer" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "subjectId", "localPracticeDate", "questionIds", "answers", "correctCount", "questionCount", "sourceVersion", "completedAt", "createdAt"]
+    },
+    "ExamEntry": {
+      "title": "ExamEntry",
+      "description": "Scheduled exam, covered chapters, and optional recorded result.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "title": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "examDate": { "type": "string" },
+        "chapterIds": { "type": "array" },
+        "score": { "type": "integer" },
+        "maxScore": { "type": "integer" },
+        "resultEnteredAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "title", "subjectId", "examDate", "chapterIds", "createdAt", "updatedAt"]
+    },
+    "MockAttempt": {
+      "title": "MockAttempt",
+      "description": "Timed mock test attempt record.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "questionIds": { "type": "array" },
+        "answers": { "type": "array" },
+        "score": { "type": "integer" },
+        "maxScore": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "questionBankVersion": { "type": "integer" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "subjectId", "questionIds", "answers", "score", "maxScore", "durationSeconds", "questionBankVersion", "startedAt", "completedAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Private typed note organized by subject and chapter.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "chapterId": { "type": "string" },
+        "title": { "type": "string" },
+        "bodyText": { "type": "string" },
+        "localAttachmentIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "subjectId", "title", "bodyText", "createdAt", "updatedAt"]
+    },
+    "ChapterProgress": {
+      "title": "ChapterProgress",
+      "description": "Completion status of a CBSE chapter.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "chapterId": { "type": "string" },
+        "status": { "type": "string", "enum": ["notStarted", "inProgress", "completed"] },
+        "lastStudiedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "subjectId", "chapterId", "status", "updatedAt"]
+    },
+    "EarnedBadge": {
+      "title": "EarnedBadge",
+      "description": "Idempotently awarded study badge.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "badgeId": { "type": "string" },
+        "earnedAt": { "type": "string", "format": "date-time" },
+        "sourceSessionId": { "type": "string" }
+      },
+      "required": ["ownerUid", "badgeId", "earnedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}/profile/{profileId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student profile document (main)."
+    },
+    "/users/{uid}/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/StudentSubject" },
+      "description": "Selected or custom subjects for the student."
+    },
+    "/users/{uid}/homework/{homeworkId}": {
+      "schema": { "$ref": "#/entities/HomeworkItem" },
+      "description": "Homework items."
+    },
+    "/users/{uid}/timetableEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/TimetableEntry" },
+      "description": "Weekly timetable slots."
+    },
+    "/users/{uid}/customQuestions/{questionId}": {
+      "schema": { "$ref": "#/entities/CustomQuestion" },
+      "description": "Student-created practice questions."
+    },
+    "/users/{uid}/practiceSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/PracticeSession" },
+      "description": "Completed practice sessions."
+    },
+    "/users/{uid}/exams/{examId}": {
+      "schema": { "$ref": "#/entities/ExamEntry" },
+      "description": "Exams and results."
+    },
+    "/users/{uid}/mockAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/MockAttempt" },
+      "description": "Timed mock test attempts."
+    },
+    "/users/{uid}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Private typed study notes."
+    },
+    "/users/{uid}/chapterProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/ChapterProgress" },
+      "description": "Per-chapter study status."
+    },
+    "/users/{uid}/badges/{badgeId}": {
+      "schema": { "$ref": "#/entities/EarnedBadge" },
+      "description": "Earned study badges."
+    }
+  }
+}

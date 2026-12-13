@@ -1,0 +1,299 @@
+package com.example.data.local
+
+import android.content.Context
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
+import com.example.data.model.ChapterProgressRecord
+import com.example.data.model.CustomQuestion
+import com.example.data.model.EarnedBadge
+import com.example.data.model.ExamEntry
+import com.example.data.model.HomeworkItem
+import com.example.data.model.MockAttempt
+import com.example.data.model.PracticeSession
+import com.example.data.model.StudentSubject
+import com.example.data.model.StudyNote
+import com.example.data.model.TimetableEntry
+import com.example.data.model.UserProfile
+import kotlinx.coroutines.flow.Flow
+import org.json.JSONArray
+import org.json.JSONObject
+
+class StudyTypeConverters {
+
+    @TypeConverter
+    fun fromStringList(value: List<String>?): String {
+        val arr = JSONArray()
+        value?.forEach { arr.put(it) }
+        return arr.toString()
+    }
+
+    @TypeConverter
+    fun toStringList(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    add(arr.optString(i))
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    @TypeConverter
+    fun fromStringMapList(value: List<Map<String, String>>?): String {
+        val arr = JSONArray()
+        value?.forEach { map ->
+            val obj = JSONObject()
+            map.forEach { (k, v) -> obj.put(k, v) }
+            arr.put(obj)
+        }
+        return arr.toString()
+    }
+
+    @TypeConverter
+    fun toStringMapList(raw: String?): List<Map<String, String>> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val map = mutableMapOf<String, String>()
+                    val keys = obj.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        map[key] = obj.optString(key)
+                    }
+                    add(map)
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    @TypeConverter
+    fun fromAnyMapList(value: List<Map<String, Any>>?): String {
+        val arr = JSONArray()
+        value?.forEach { map ->
+            val obj = JSONObject()
+            map.forEach { (k, v) -> obj.put(k, v) }
+            arr.put(obj)
+        }
+        return arr.toString()
+    }
+
+    @TypeConverter
+    fun toAnyMapList(raw: String?): List<Map<String, Any>> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val map = mutableMapOf<String, Any>()
+                    val keys = obj.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val v = obj.opt(key)
+                        if (v != null && v != JSONObject.NULL) {
+                            map[key] = v
+                        }
+                    }
+                    add(map)
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+}
+
+@Dao
+interface StudyDao {
+
+    @Query("SELECT * FROM user_profile WHERE id = 'main' LIMIT 1")
+    fun observeProfile(): Flow<UserProfile?>
+
+    @Query("SELECT * FROM user_profile WHERE id = 'main' LIMIT 1")
+    suspend fun getProfileOnce(): UserProfile?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertProfile(profile: UserProfile)
+
+    @Query("SELECT * FROM subjects WHERE archived = 0 ORDER BY sortOrder ASC")
+    fun observeActiveSubjects(): Flow<List<StudentSubject>>
+
+    @Query("SELECT * FROM subjects")
+    suspend fun getAllSubjectsOnce(): List<StudentSubject>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSubject(subject: StudentSubject)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSubjects(subjects: List<StudentSubject>)
+
+    @Query("UPDATE subjects SET archived = :archived, updatedAtMillis = :updatedAt WHERE subjectId = :subjectId")
+    suspend fun setSubjectArchived(subjectId: String, archived: Boolean, updatedAt: Long)
+
+    @Query("SELECT * FROM homework ORDER BY dueDate ASC")
+    fun observeHomework(): Flow<List<HomeworkItem>>
+
+    @Query("SELECT * FROM homework WHERE id = :id LIMIT 1")
+    suspend fun getHomeworkById(id: String): HomeworkItem?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertHomework(item: HomeworkItem)
+
+    @Query("DELETE FROM homework WHERE id = :id")
+    suspend fun deleteHomeworkById(id: String)
+
+    @Query("SELECT * FROM timetable_entries ORDER BY dayOfWeek ASC, periodIndex ASC")
+    fun observeTimetable(): Flow<List<TimetableEntry>>
+
+    @Query("SELECT * FROM timetable_entries WHERE id = :id LIMIT 1")
+    suspend fun getTimetableById(id: String): TimetableEntry?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertTimetableEntry(entry: TimetableEntry)
+
+    @Query("DELETE FROM timetable_entries WHERE id = :id")
+    suspend fun deleteTimetableEntryById(id: String)
+
+    @Query("SELECT * FROM custom_questions ORDER BY createdAtMillis DESC")
+    fun observeCustomQuestions(): Flow<List<CustomQuestion>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertCustomQuestion(question: CustomQuestion)
+
+    @Query("DELETE FROM custom_questions WHERE id = :id")
+    suspend fun deleteCustomQuestionById(id: String)
+
+    @Query("SELECT * FROM practice_sessions ORDER BY localPracticeDate DESC, completedAtMillis DESC")
+    fun observePracticeSessions(): Flow<List<PracticeSession>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPracticeSession(session: PracticeSession)
+
+    @Query("SELECT * FROM exams ORDER BY examDate ASC")
+    fun observeExams(): Flow<List<ExamEntry>>
+
+    @Query("SELECT * FROM exams WHERE id = :id LIMIT 1")
+    suspend fun getExamById(id: String): ExamEntry?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertExam(exam: ExamEntry)
+
+    @Query("DELETE FROM exams WHERE id = :id")
+    suspend fun deleteExamById(id: String)
+
+    @Query("SELECT * FROM mock_attempts ORDER BY completedAtMillis DESC")
+    fun observeMockAttempts(): Flow<List<MockAttempt>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertMockAttempt(attempt: MockAttempt)
+
+    @Query("SELECT * FROM notes ORDER BY updatedAtMillis DESC")
+    fun observeNotes(): Flow<List<StudyNote>>
+
+    @Query("SELECT * FROM notes WHERE id = :id LIMIT 1")
+    suspend fun getNoteById(id: String): StudyNote?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertNote(note: StudyNote)
+
+    @Query("DELETE FROM notes WHERE id = :id")
+    suspend fun deleteNoteById(id: String)
+
+    @Query("SELECT * FROM chapter_progress")
+    fun observeChapterProgress(): Flow<List<ChapterProgressRecord>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertChapterProgress(record: ChapterProgressRecord)
+
+    @Query("SELECT * FROM badges")
+    fun observeBadges(): Flow<List<EarnedBadge>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBadges(badges: List<EarnedBadge>)
+
+    @Query("DELETE FROM user_profile")
+    suspend fun clearProfile()
+
+    @Query("DELETE FROM subjects")
+    suspend fun clearSubjects()
+
+    @Query("DELETE FROM homework")
+    suspend fun clearHomework()
+
+    @Query("DELETE FROM timetable_entries")
+    suspend fun clearTimetable()
+
+    @Query("DELETE FROM custom_questions")
+    suspend fun clearCustomQuestions()
+
+    @Query("DELETE FROM practice_sessions")
+    suspend fun clearPracticeSessions()
+
+    @Query("DELETE FROM exams")
+    suspend fun clearExams()
+
+    @Query("DELETE FROM mock_attempts")
+    suspend fun clearMockAttempts()
+
+    @Query("DELETE FROM notes")
+    suspend fun clearNotes()
+
+    @Query("DELETE FROM chapter_progress")
+    suspend fun clearChapterProgress()
+
+    @Query("DELETE FROM badges")
+    suspend fun clearBadges()
+}
+
+@Database(
+    entities = [
+        UserProfile::class,
+        StudentSubject::class,
+        HomeworkItem::class,
+        TimetableEntry::class,
+        CustomQuestion::class,
+        PracticeSession::class,
+        ExamEntry::class,
+        MockAttempt::class,
+        StudyNote::class,
+        ChapterProgressRecord::class,
+        EarnedBadge::class
+    ],
+    version = 1,
+    exportSchema = false
+)
+@TypeConverters(StudyTypeConverters::class)
+abstract class StudyDatabase : RoomDatabase() {
+    abstract fun studyDao(): StudyDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: StudyDatabase? = null
+
+        fun getInstance(context: Context): StudyDatabase {
+            return INSTANCE ?: synchronized(this) {
+                INSTANCE ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    StudyDatabase::class.java,
+                    "study_buddy.db"
+                ).build().also { INSTANCE = it }
+            }
+        }
+    }
+}

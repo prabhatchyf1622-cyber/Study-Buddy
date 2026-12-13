@@ -1,0 +1,528 @@
+{
+  "contentVersion": 1,
+  "board": "CBSE",
+  "questions": [
+    {
+      "id": "qb_m9_01",
+      "classLevel": 9,
+      "subjectId": "maths_9",
+      "chapterId": "m9_c1",
+      "type": "MCQ",
+      "difficulty": "easy",
+      "prompt": "Which of the following numbers has a non-terminating, non-repeating decimal expansion?",
+      "options": [
+        { "id": "a", "text": "7/8" },
+        { "id": "b", "text": "sqrt(11)" },
+        { "id": "c", "text": "0.375" },
+        { "id": "d", "text": "5/3" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "11 is not a perfect square, so sqrt(11) is irrational with a non-terminating, non-repeating decimal expansion.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m9_02",
+      "classLevel": 9,
+      "subjectId": "maths_9",
+      "chapterId": "m9_c2",
+      "type": "SHORT",
+      "difficulty": "easy",
+      "prompt": "Find the value of the polynomial p(x) = 3x^2 - 4x + 5 when x = 2.",
+      "acceptedAnswers": ["9"],
+      "numericAnswer": 9.0,
+      "numericTolerance": 0.001,
+      "explanation": "p(2) = 3(4) - 4(2) + 5 = 12 - 8 + 5 = 9.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m9_03",
+      "classLevel": 9,
+      "subjectId": "maths_9",
+      "chapterId": "m9_c3",
+      "type": "MCQ",
+      "difficulty": "easy",
+      "prompt": "In which quadrant does the point (-4, 6) lie?",
+      "options": [
+        { "id": "a", "text": "Quadrant I" },
+        { "id": "b", "text": "Quadrant II" },
+        { "id": "c", "text": "Quadrant III" },
+        { "id": "d", "text": "Quadrant IV" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Negative abscissa (-4) and positive ordinate (+6) place the point in Quadrant II.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m9_04",
+      "classLevel": 9,
+      "subjectId": "maths_9",
+      "chapterId": "m9_c4",
+      "type": "SHORT",
+      "difficulty": "medium",
+      "prompt": "If (3, k) is a solution of 2x + y = 11, what is the value of k?",
+      "acceptedAnswers": ["5"],
+      "numericAnswer": 5.0,
+      "numericTolerance": 0.001,
+      "explanation": "Substituting x = 3 gives 2(3) + k = 11, so 6 + k = 11 and k = 5.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m9_05",
+      "classLevel": 9,
+      "subjectId": "maths_9",
+      "chapterId": "m9_c5",
+      "type": "MCQ",
+      "difficulty": "medium",
+      "prompt": "Two complementary angles are in the ratio 2:3. What is the measure of the larger angle?",
+      "options": [
+        { "id": "a", "text": "36 degrees" },
+        { "id": "b", "text": "54 degrees" },
+        { "id": "c", "text": "72 degrees" },
+        { "id": "d", "text": "108 degrees" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "2x + 3x = 90 degrees -> 5x = 90 -> x = 18. The larger angle is 3(18) = 54 degrees.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m9_06",
+      "classLevel": 9,
+      "subjectId": "maths_9",
+      "chapterId": "m9_c9",
+      "type": "SHORT",
+      "difficulty": "medium",
+      "prompt": "Calculate the semi-perimeter (in cm) of a triangle with sides 9 cm, 12 cm, and 15 cm.",
+      "acceptedAnswers": ["18", "18 cm"],
+      "numericAnswer": 18.0,
+      "numericTolerance": 0.001,
+      "explanation": "s = (9 + 12 + 15) / 2 = 36 / 2 = 18 cm.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m9_07",
+      "classLevel": 9,
+      "subjectId": "maths_9",
+      "chapterId": "m9_c7",
+      "type": "LONG",
+      "difficulty": "medium",
+      "prompt": "Explain why the diagonals of a rectangle are equal in length using triangle congruence.",
+      "modelAnswer": "Consider rectangle PQRS with diagonals PR and QS. In triangles PQR and QPS: PQ = QP (common side), angle PQR = angle QPS = 90 degrees (all angles of a rectangle are right angles), and QR = PS (opposite sides of a rectangle are equal). By SAS congruence, triangle PQR is congruent to triangle QPS. Therefore PR = QS by corresponding parts of congruent triangles.",
+      "rubricPoints": [
+        "Identified two triangles sharing a base side",
+        "Stated both right angles (90 degrees)",
+        "Used equal opposite sides of rectangle",
+        "Applied SAS congruence and concluded PR = QS"
+      ],
+      "explanation": "SAS congruence on adjacent right triangles formed with the common side establishes equal diagonals.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m9_08",
+      "classLevel": 9,
+      "subjectId": "maths_9",
+      "chapterId": "m9_c10",
+      "type": "MCQ",
+      "difficulty": "medium",
+      "prompt": "If the radius of a sphere is doubled, its surface area becomes how many times the original?",
+      "options": [
+        { "id": "a", "text": "2 times" },
+        { "id": "b", "text": "4 times" },
+        { "id": "c", "text": "6 times" },
+        { "id": "d", "text": "8 times" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Surface area = 4 * pi * r^2. Replacing r with 2r gives 4 * pi * (2r)^2 = 4 * (4 * pi * r^2).",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s9_01",
+      "classLevel": 9,
+      "subjectId": "science_9",
+      "chapterId": "s9_c1",
+      "type": "MCQ",
+      "difficulty": "easy",
+      "prompt": "Convert a temperature of 35 degrees Celsius into the Kelvin scale.",
+      "options": [
+        { "id": "a", "text": "238 K" },
+        { "id": "b", "text": "273 K" },
+        { "id": "c", "text": "308 K" },
+        { "id": "d", "text": "335 K" }
+      ],
+      "correctOptionId": "c",
+      "explanation": "T(K) = T(C) + 273 = 35 + 273 = 308 K.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s9_02",
+      "classLevel": 9,
+      "subjectId": "science_9",
+      "chapterId": "s9_c2",
+      "type": "SHORT",
+      "difficulty": "easy",
+      "prompt": "Name the optical phenomenon where colloidal particles scatter a beam of visible light.",
+      "acceptedAnswers": ["tyndall effect", "the tyndall effect"],
+      "explanation": "Colloidal particles are large enough to scatter light passing through them, known as the Tyndall effect.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s9_03",
+      "classLevel": 9,
+      "subjectId": "science_9",
+      "chapterId": "s9_c4",
+      "type": "MCQ",
+      "difficulty": "medium",
+      "prompt": "An atom has 11 protons and 12 neutrons. What is its mass number?",
+      "options": [
+        { "id": "a", "text": "11" },
+        { "id": "b", "text": "12" },
+        { "id": "c", "text": "23" },
+        { "id": "d", "text": "24" }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Mass number equals protons + neutrons = 11 + 12 = 23.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s9_04",
+      "classLevel": 9,
+      "subjectId": "science_9",
+      "chapterId": "s9_c5",
+      "type": "SHORT",
+      "difficulty": "easy",
+      "prompt": "Which cell organelle is responsible for generating ATP energy currency in eukaryotic cells?",
+      "acceptedAnswers": ["mitochondria", "mitochondrion"],
+      "explanation": "Mitochondria produce ATP through cellular respiration.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s9_05",
+      "classLevel": 9,
+      "subjectId": "science_9",
+      "chapterId": "s9_c7",
+      "type": "MCQ",
+      "difficulty": "medium",
+      "prompt": "A cyclist completes one full round of a circular track of radius 70 m. What is the net displacement?",
+      "options": [
+        { "id": "a", "text": "0 m" },
+        { "id": "b", "text": "140 m" },
+        { "id": "c", "text": "220 m" },
+        { "id": "d", "text": "440 m" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Because the cyclist returns to the starting point, initial and final positions match, giving 0 m displacement.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s9_06",
+      "classLevel": 9,
+      "subjectId": "science_9",
+      "chapterId": "s9_c8",
+      "type": "SHORT",
+      "difficulty": "medium",
+      "prompt": "What force (in Newtons) is needed to give a 4 kg object an acceleration of 3 m/s^2?",
+      "acceptedAnswers": ["12", "12 n", "12 newtons"],
+      "numericAnswer": 12.0,
+      "numericTolerance": 0.001,
+      "explanation": "Using F = m * a = 4 kg * 3 m/s^2 = 12 N.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s9_07",
+      "classLevel": 9,
+      "subjectId": "science_9",
+      "chapterId": "s9_c10",
+      "type": "LONG",
+      "difficulty": "medium",
+      "prompt": "State the law of conservation of energy and illustrate it with a freely falling ball.",
+      "modelAnswer": "Energy can neither be created nor destroyed; it only transforms from one form to another, keeping total mechanical energy constant in the absence of friction. At the top before release, a ball has maximum potential energy (mgh) and zero kinetic energy. As it falls, height decreases so potential energy converts into kinetic energy (1/2 mv^2). Just before hitting the ground, potential energy is near zero and kinetic energy equals the initial potential energy.",
+      "rubricPoints": [
+        "Stated energy is neither created nor destroyed",
+        "Mentioned potential energy maximum at top",
+        "Described conversion to kinetic energy during fall",
+        "Noted total mechanical energy stays constant"
+      ],
+      "explanation": "Total mechanical energy (PE + KE) remains conserved throughout free fall.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s9_08",
+      "classLevel": 9,
+      "subjectId": "science_9",
+      "chapterId": "s9_c11",
+      "type": "MCQ",
+      "difficulty": "easy",
+      "prompt": "Which property of a sound wave determines its pitch?",
+      "options": [
+        { "id": "a", "text": "Amplitude" },
+        { "id": "b", "text": "Frequency" },
+        { "id": "c", "text": "Wavelength only in vacuum" },
+        { "id": "d", "text": "Loudness" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Higher frequency produces higher pitch, while amplitude determines loudness.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m10_01",
+      "classLevel": 10,
+      "subjectId": "maths_10",
+      "chapterId": "m10_c1",
+      "type": "SHORT",
+      "difficulty": "easy",
+      "prompt": "The HCF of two numbers is 12 and their LCM is 180. If one number is 36, find the other number.",
+      "acceptedAnswers": ["60"],
+      "numericAnswer": 60.0,
+      "numericTolerance": 0.001,
+      "explanation": "HCF * LCM = a * b -> 12 * 180 = 36 * b -> b = 2160 / 36 = 60.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m10_02",
+      "classLevel": 10,
+      "subjectId": "maths_10",
+      "chapterId": "m10_c2",
+      "type": "MCQ",
+      "difficulty": "easy",
+      "prompt": "What is the sum of the zeroes of the quadratic polynomial x^2 - 7x + 10?",
+      "options": [
+        { "id": "a", "text": "-7" },
+        { "id": "b", "text": "7" },
+        { "id": "c", "text": "10" },
+        { "id": "d", "text": "-10" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Sum of zeroes = -b/a = -(-7)/1 = 7.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m10_03",
+      "classLevel": 10,
+      "subjectId": "maths_10",
+      "chapterId": "m10_c4",
+      "type": "MCQ",
+      "difficulty": "medium",
+      "prompt": "For what condition does ax^2 + bx + c = 0 (a != 0) have two equal real roots?",
+      "options": [
+        { "id": "a", "text": "b^2 - 4ac > 0" },
+        { "id": "b", "text": "b^2 - 4ac = 0" },
+        { "id": "c", "text": "b^2 - 4ac < 0" },
+        { "id": "d", "text": "b = 0" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "When the discriminant D = b^2 - 4ac equals 0, the quadratic has two equal real roots.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m10_04",
+      "classLevel": 10,
+      "subjectId": "maths_10",
+      "chapterId": "m10_c5",
+      "type": "SHORT",
+      "difficulty": "medium",
+      "prompt": "Find the 10th term of the arithmetic progression 4, 9, 14, 19, ...",
+      "acceptedAnswers": ["49"],
+      "numericAnswer": 49.0,
+      "numericTolerance": 0.001,
+      "explanation": "a = 4, d = 5. a_10 = a + 9d = 4 + 9(5) = 49.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m10_05",
+      "classLevel": 10,
+      "subjectId": "maths_10",
+      "chapterId": "m10_c7",
+      "type": "SHORT",
+      "difficulty": "medium",
+      "prompt": "What is the distance between points (0, 0) and (6, 8)?",
+      "acceptedAnswers": ["10", "10 units"],
+      "numericAnswer": 10.0,
+      "numericTolerance": 0.001,
+      "explanation": "d = sqrt(6^2 + 8^2) = sqrt(36 + 64) = sqrt(100) = 10.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m10_06",
+      "classLevel": 10,
+      "subjectId": "maths_10",
+      "chapterId": "m10_c8",
+      "type": "MCQ",
+      "difficulty": "easy",
+      "prompt": "What is the value of sin^2(30 deg) + cos^2(30 deg)?",
+      "options": [
+        { "id": "a", "text": "0" },
+        { "id": "b", "text": "1/2" },
+        { "id": "c", "text": "1" },
+        { "id": "d", "text": "sqrt(3)/2" }
+      ],
+      "correctOptionId": "c",
+      "explanation": "By the fundamental trigonometric identity, sin^2(theta) + cos^2(theta) = 1 for any angle theta.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m10_07",
+      "classLevel": 10,
+      "subjectId": "maths_10",
+      "chapterId": "m10_c9",
+      "type": "LONG",
+      "difficulty": "medium",
+      "prompt": "Prove that the lengths of two tangents drawn from an external point to a circle are equal.",
+      "modelAnswer": "Let O be the centre of a circle and P an external point with tangents PQ and PR touching the circle at Q and R. Join OQ, OR, and OP. Since a tangent is perpendicular to the radius at the point of contact, angle OQP = angle ORP = 90 degrees. In right triangles OQP and ORP: OQ = OR (radii of the same circle), OP = OP (common hypotenuse). By RHS congruence, triangle OQP is congruent to triangle ORP, so PQ = PR.",
+      "rubricPoints": [
+        "Stated radius is perpendicular to tangent (90 degrees)",
+        "Used equal radii OQ = OR",
+        "Used common hypotenuse OP",
+        "Applied RHS congruence to conclude PQ = PR"
+      ],
+      "explanation": "RHS congruence between the two right triangles yields equal tangent lengths.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_m10_08",
+      "classLevel": 10,
+      "subjectId": "maths_10",
+      "chapterId": "m10_c12",
+      "type": "MCQ",
+      "difficulty": "easy",
+      "prompt": "A fair six-sided die is rolled once. What is the probability of getting an even number?",
+      "options": [
+        { "id": "a", "text": "1/6" },
+        { "id": "b", "text": "1/3" },
+        { "id": "c", "text": "1/2" },
+        { "id": "d", "text": "2/3" }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Even outcomes are {2, 4, 6}, which is 3 out of 6 total outcomes: 3/6 = 1/2.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s10_01",
+      "classLevel": 10,
+      "subjectId": "science_10",
+      "chapterId": "s10_c1",
+      "type": "MCQ",
+      "difficulty": "easy",
+      "prompt": "When magnesium ribbon burns in air to form white magnesium oxide powder, which type of reaction occurs?",
+      "options": [
+        { "id": "a", "text": "Decomposition reaction" },
+        { "id": "b", "text": "Combination reaction" },
+        { "id": "c", "text": "Double displacement" },
+        { "id": "d", "text": "Endothermic decomposition" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Two reactants (Mg and O2) combine to form a single product (MgO).",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s10_02",
+      "classLevel": 10,
+      "subjectId": "science_10",
+      "chapterId": "s10_c2",
+      "type": "SHORT",
+      "difficulty": "easy",
+      "prompt": "What is the pH value of pure neutral water at 25 degrees Celsius?",
+      "acceptedAnswers": ["7", "7.0"],
+      "numericAnswer": 7.0,
+      "numericTolerance": 0.01,
+      "explanation": "Neutral solutions have a pH of 7 at 25 degrees Celsius.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s10_03",
+      "classLevel": 10,
+      "subjectId": "science_10",
+      "chapterId": "s10_c4",
+      "type": "MCQ",
+      "difficulty": "medium",
+      "prompt": "How many covalent bonds does one molecule of methane (CH4) contain?",
+      "options": [
+        { "id": "a", "text": "2" },
+        { "id": "b", "text": "3" },
+        { "id": "c", "text": "4" },
+        { "id": "d", "text": "6" }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Carbon shares one electron pair with each of four hydrogen atoms, forming 4 single covalent bonds.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s10_04",
+      "classLevel": 10,
+      "subjectId": "science_10",
+      "chapterId": "s10_c5",
+      "type": "SHORT",
+      "difficulty": "easy",
+      "prompt": "Name the vascular tissue in plants that transports water and dissolved minerals upward from roots.",
+      "acceptedAnswers": ["xylem"],
+      "explanation": "Xylem conducts water and minerals from roots to leaves; phloem transports food.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s10_05",
+      "classLevel": 10,
+      "subjectId": "science_10",
+      "chapterId": "s10_c8",
+      "type": "MCQ",
+      "difficulty": "medium",
+      "prompt": "A spherical mirror has a radius of curvature of 24 cm. What is its focal length?",
+      "options": [
+        { "id": "a", "text": "6 cm" },
+        { "id": "b", "text": "12 cm" },
+        { "id": "c", "text": "24 cm" },
+        { "id": "d", "text": "48 cm" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "For spherical mirrors of small aperture, f = R / 2 = 24 / 2 = 12 cm.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s10_06",
+      "classLevel": 10,
+      "subjectId": "science_10",
+      "chapterId": "s10_c9",
+      "type": "SHORT",
+      "difficulty": "medium",
+      "prompt": "A resistor carries a current of 2 A when a potential difference of 10 V is applied. Find its resistance in ohms.",
+      "acceptedAnswers": ["5", "5 ohm", "5 ohms"],
+      "numericAnswer": 5.0,
+      "numericTolerance": 0.001,
+      "explanation": "By Ohm's law, R = V / I = 10 V / 2 A = 5 ohms.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s10_07",
+      "classLevel": 10,
+      "subjectId": "science_10",
+      "chapterId": "s10_c9",
+      "type": "LONG",
+      "difficulty": "medium",
+      "prompt": "Explain why household electrical appliances are connected in parallel rather than in series.",
+      "modelAnswer": "In a parallel circuit, every appliance receives the full mains voltage (220 V), so each works at its rated power. Each branch has its own switch and can be turned on or off independently. If one appliance fails or is switched off, the others continue working normally. Finally, parallel connections lower total circuit resistance so sufficient current reaches high-power devices.",
+      "rubricPoints": [
+        "Each appliance gets full/equal supply voltage",
+        "Independent switching per appliance",
+        "Fault in one branch does not stop others",
+        "Lower equivalent resistance"
+      ],
+      "explanation": "Parallel wiring ensures equal voltage, independent control, and fault isolation.",
+      "reviewStatus": "approved"
+    },
+    {
+      "id": "qb_s10_08",
+      "classLevel": 10,
+      "subjectId": "science_10",
+      "chapterId": "s10_c11",
+      "type": "MCQ",
+      "difficulty": "easy",
+      "prompt": "If 1000 J of solar energy is captured by green plants, roughly how much energy reaches primary consumers?",
+      "options": [
+        { "id": "a", "text": "1 J" },
+        { "id": "b", "text": "10 J" },
+        { "id": "c", "text": "100 J" },
+        { "id": "d", "text": "900 J" }
+      ],
+      "correctOptionId": "c",
+      "explanation": "According to the 10% energy law, about 10% of 1000 J (= 100 J) passes to the next trophic level.",
+      "reviewStatus": "approved"
+    }
+  ]
+}
